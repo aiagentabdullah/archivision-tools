@@ -1,9 +1,9 @@
 # ArchiVision Tools · Command reference
 
 ## Quick design briefs
-- Apartment: 120 m², three bedrooms, living room, kitchen and two bathrooms.
-- Main bedroom: 5 × 4 m, double bed, wardrobe, large window and side tables.
-- Home office: 4 × 3 m, desk, ergonomic chair, bookcase, small lounge and daylight.
+- Apartment: 120 m², three bedrooms, living room and separate kitchen.
+- Compact apartment: 5 × 4 m, one bedroom, living zone and compact kitchen.
+- Apartment: 100 m², two bedrooms, living room and separate kitchen.
 
 ## Editing commands
 - Select and move: choose **تحديد وتحريك**, then drag an item.
