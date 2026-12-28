@@ -26,7 +26,7 @@ assert.ok(app.includes('Math.abs(w-12)<.05&&Math.abs(d-10)<.05&&parsedSpaceRows.
 assert.ok(app.includes('type:"roomLabel"')&&app.includes('visibleLayers.has("dimensions")&&i.dimensions'),"Room names belong to the architecture layer and room dimensions to the dimensions layer");
 assert.ok(app.includes('if(i.type==="roomLabel")return;')&&app.includes('roomLabel:{size'),"Room labels must survive project import without becoming 3D geometry");
 assert.ok(app.includes('switch:"electrical",socket:"electrical"')&&app.includes('i.type==="switch"||i.type==="socket"'),"Electrical switches and outlets must be represented in both views");
-const parserMatch=app.match(/function parseRoomRows\\(text\\)\\{[\\s\\S]*?\\n\\}/);
+const parserMatch=app.match(/function parseRoomRows\(text\)\{[\s\S]*?\n\}/);
 assert.ok(parserMatch,"Room dimension parser must be extractable for a behavior test");
 const parseRoomRows=vm.runInNewContext("("+parserMatch[0]+")");
 const samplePlan=`غرفة نوم 1
