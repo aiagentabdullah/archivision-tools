@@ -174,6 +174,7 @@ function exportOBJ(){
    else box("Partition_"+n,mat,Math.max(0,i.x-.06),0,i.y,.12,H*.82,Math.max(.08,i.h));
    return;
   }
+  if(i.type==="drainLine"||i.type==="waterLine"){const length=Math.max(.1,Math.hypot(i.w,i.h)),angle=Math.atan2(i.h,i.w),thick=i.type==="drainLine"?.09:.045;box(i.type+"_"+n,i.type==="drainLine"?"stone":"glass",i.x,0,i.y,length,thick,thick);return}
   const height=Number(i.height)||(i.type==="bed"?.42:i.type==="sofa"?.68:i.type==="kitchen"?.9:i.type==="plant"?.55:i.type==="door"?H*.8:i.type==="window"?1.05:i.type==="chair"?.48:.72);
   box((i.label||i.type).replace(/\s+/g,"_")+"_"+n,mat,i.x,0,i.y,i.w,height,i.h);
  });
