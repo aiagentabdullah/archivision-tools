@@ -14,7 +14,7 @@ function applyDesignPalette(){
 $("designStyle").addEventListener("change",()=>{applyDesignPalette();draw();if(view==="3d")render3d();setState("تم تطبيق الهوية اللونية للتصميم")});
 document.querySelectorAll("[data-brief]").forEach(button=>button.addEventListener("click",()=>{$("brief").value=button.dataset.brief||"";$("brief").focus();setState("تم إدراج الأمر السريع. اضغط إنشاء تصميم لتنفيذه.")}));
 
-let items=[],tool="select",selected=null,zoom=1,panX=0,panY=0,activeLayer="architecture",visibleLayers=new Set(["architecture","dimensions","furniture","electrical","plumbing"]),touchPoints=new Map(),pinchState=null,history=[],future=[],view="2d",recognition=null,drag=null,wallPreview=null,threeCleanup=null,renderToken=0,roomState={w:10,d:12,h:3},importedGlbBuffer=null,importedGlbName="";
+let items=[],tool="select",selected=null,zoom=1,panX=0,panY=0,activeLayer="architecture",visibleLayers=new Set(["architecture"]),touchPoints=new Map(),pinchState=null,history=[],future=[],view="2d",recognition=null,drag=null,wallPreview=null,threeCleanup=null,renderToken=0,roomState={w:10,d:12,h:3},importedGlbBuffer=null,importedGlbName="";
 const readRoomInputs=()=>({w:Math.min(40,Math.max(2,Number($("roomWidth").value)||10)),d:Math.min(40,Math.max(2,Number($("roomDepth").value)||12)),h:Math.min(8,Math.max(2,Number($("height").value)||3))});const room=()=>({...roomState});
 const clone=()=>JSON.parse(JSON.stringify(items));
 function snapshot(){history.push({items:clone(),room:room()});if(history.length>80)history.shift();future=[]}
