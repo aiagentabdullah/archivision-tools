@@ -15,7 +15,7 @@ $("designStyle").addEventListener("change",()=>{applyDesignPalette();draw();if(v
 $("refreshSchedules")?.addEventListener("click",renderSchedules);
 document.querySelectorAll("[data-brief]").forEach(button=>button.addEventListener("click",()=>{$("brief").value=button.dataset.brief||"";$("brief").focus();setState("تم إدراج الأمر السريع. اضغط إنشاء تصميم لتنفيذه.")}));
 
-let items=[],tool="select",selected=null,zoom=1,panX=0,panY=0,activeLayer="architecture",visibleLayers=new Set(["architecture"]),touchPoints=new Map(),pinchState=null,history=[],future=[],view="2d",recognition=null,drag=null,wallPreview=null,threeCleanup=null,renderToken=0,roomState={w:10,d:12,h:3},importedGlbBuffer=null,importedGlbName="";
+let parsedSpaceRows=[],items=[],tool="select",selected=null,zoom=1,panX=0,panY=0,activeLayer="architecture",visibleLayers=new Set(["architecture"]),touchPoints=new Map(),pinchState=null,history=[],future=[],view="2d",recognition=null,drag=null,wallPreview=null,threeCleanup=null,renderToken=0,roomState={w:10,d:12,h:3},importedGlbBuffer=null,importedGlbName="";
 const readRoomInputs=()=>({w:Math.min(40,Math.max(2,Number($("roomWidth").value)||10)),d:Math.min(40,Math.max(2,Number($("roomDepth").value)||12)),h:Math.min(8,Math.max(2,Number($("height").value)||3))});const room=()=>({...roomState});
 const clone=()=>JSON.parse(JSON.stringify(items));
 function snapshot(){history.push({items:clone(),room:room()});if(history.length>80)history.shift();future=[]}
@@ -69,18 +69,21 @@ function scheduleTable(headers,rows){
  if(!rows.length)return '<p class="empty-schedule">لا توجد عناصر مسجلة في هذه الفئة بعد.</p>';
  return '<div class="table-scroll"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
+function parseRoomRows(text){
+ const rows=[],re=/(غرفة\\s*نوم\\s*\\d+|صالة\\s*ومدخل|صالة|ممر|مطبخ|حمام\\s*\\d+|مجلس|غرفة\\s*معيشة)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)\\s*[×xX*]\\s*(\\d+(?:\\.\\d+)?)(?:\\s*\\(\\s*(\\d+(?:\\.\\d+)?)\\s*m?²?\\s*\\))?/gi;
+ let m;while((m=re.exec(String(text||"")))!==null){const w=Number(m[2]),d=Number(m[3]);if(w>0&&d>0&&w<=40&&d<=40){const area=m[4]?Number(m[4]):w*d;rows.push({name:m[1].trim(),w,d,area})}}
+ return rows;
+}
 function renderSchedules(){
  const a=room(),area=a.w*a.d,perimeter=2*(a.w+a.d),count=type=>items.filter(i=>i.type===type).length;
  const fmt=n=>Number(n).toFixed(2),areaFmt=n=>Number(n).toFixed(1);
  const doors=items.filter(i=>i.type==="door"),windows=items.filter(i=>i.type==="window");
  const floorNames={wood:"باركيه / خشب هندسي",marble:"بلاط رخامي",concrete:"خرسانة مصقولة",tile:"بورسلان / بلاط"};
  const wallNames={warm:"دهان أبيض دافئ",sand:"دهان رملي",cool:"دهان رمادي بارد",dark:"دهان فحمي"};
- $("roomSchedule").innerHTML=scheduleTable(["البند","الأبعاد","القيمة"],[
- ["المساحة الداخلية",fmt(a.w)+" × "+fmt(a.d)+" م",areaFmt(area)+" م²"],
- ["ارتفاع السقف", "—",fmt(a.h)+" م"],
- ["محيط الغلاف الخارجي","—",fmt(perimeter)+" م"],
- ["عدد القواطع المضافة","—",count("wall")]
- ]);
+ const listedArea=parsedSpaceRows.reduce((sum,r)=>sum+r.area,0);
+ const roomRows=parsedSpaceRows.length?parsedSpaceRows.map(r=>[r.name,fmt(r.w)+" × "+fmt(r.d)+" م",areaFmt(r.area)+" م²"]):[["المساحة الكلية",fmt(a.w)+" × "+fmt(a.d)+" م",areaFmt(area)+" م²"]];
+ roomRows.push(["ارتفاع السقف","—",fmt(a.h)+" م"],["محيط الغلاف الخارجي","—",fmt(perimeter)+" م"],["القواطع المضافة","—",count("wall")+""]);
+ $("roomSchedule").innerHTML=scheduleTable(["الفراغ / البند","المقاس الصافي","المساحة / القيمة"],roomRows);
  $("openingSchedule").innerHTML=scheduleTable(["الرمز","النوع","المقاس المدخل"],[
  ...doors.map((i,n)=>["D"+(n+1),"باب",fmt(Math.max(i.w,i.h))+" م"]),
  ...windows.map((i,n)=>["W"+(n+1),"نافذة",fmt(Math.max(i.w,i.h))+" م"])
@@ -89,7 +92,7 @@ function renderSchedules(){
  const sanitary=["toilet","basin","sink","shower","bathtub","floorDrain","washer","waterHeater"];
  const services=[...electrical.map(t=>[itemPresets[t]?.label||t,"كهرباء",count(t)]),...sanitary.map(t=>[itemPresets[t]?.label||t,"صحي",count(t)]),["خط تغذية مياه","مياه",count("waterLine")],["مسار صرف","صرف",count("drainLine")]].filter(r=>r[2]>0);
  $("serviceSchedule").innerHTML=scheduleTable(["العنصر","النظام","العدد"],services);
- const floorArea=area,wallArea=perimeter*a.h;
+ const floorArea=listedArea>0?listedArea:area,wallArea=perimeter*a.h;
  $("materialSchedule").innerHTML=scheduleTable(["المادة المقترحة","الاستخدام","كمية مرجعية"],[
  [floorNames[$("floorMaterial").value]||"تشطيب أرضية","الأرضيات",areaFmt(floorArea)+" م² صافي"],
  [wallNames[$("wallMaterial").value]||"دهان جدران","الجدران الخارجية",areaFmt(wallArea)+" م² قبل خصم الفتحات"],
@@ -156,6 +159,7 @@ function applyNaturalCommand(text){const clean=normalizeDigits(text).toLowerCase
 function analyzeBrief(text){const clean=normalizeDigits(text),bedrooms=Number(clean.match(/([1-6])\s*(?:غرف(?:ة)?\s*نوم|غرف نوم|bedrooms?)/i)?.[1]||(/غرفتين|two bedrooms/.test(clean)?2:/ثلاث|three/.test(clean)?3:/غرفة نوم واحدة|غرفة نوم|one bedroom|bedroom/i.test(clean)?1:2));const bathrooms=Number(clean.match(/([1-4])\s*(?:حمامات|حمام|دورات مياه|bathrooms?)/i)?.[1]||(/حمامين|دورتين مياه|two bathrooms/.test(clean)?2:/حمام|دورة مياه|bathroom|toilet|wc/i.test(clean)?1:0));return{bedrooms,bathrooms,kitchen:/مطبخ|kitchen/i.test(clean),living:/صالة|مجلس|معيشة|living|majlis/i.test(clean),office:/مكتب|office/i.test(clean),balcony:/بلكونة|شرفة|balcony/i.test(clean),lighting:/إضاءة|إنارة|سبوت|ثريا|اضاءة|lighting|lights|downlight|spot/i.test(clean),spaceType:/شقة|منزل|فيلا|apartment|house/i.test(clean)?"apartment":/مكتب|office|study room/i.test(clean)?"office":/حمام|دورة مياه|bathroom|toilet/i.test(clean)?"bathroom":/مطبخ|kitchen/i.test(clean)?"kitchen":/غرفة نوم|bedroom/i.test(clean)?"bedroom":/مجلس|صالة|معيشة|living room|majlis/i.test(clean)?"living":"apartment",style:/فاخر|luxury/i.test(clean)?"luxury":/مينيمال|minimal/i.test(clean)?"minimal":/دافئ|طبيعي|warm/i.test(clean)?"warm":null}}
 function generate(alternate=false){
  const brief=$("brief").value.trim();if(!brief)return;
+ parsedSpaceRows=parseRoomRows(brief);
  if(applyNaturalCommand(brief))return;
  const intent=analyzeBrief(brief),parsed=parseBrief(brief),w=Math.max(2,Math.min(40,parsed.w)),d=Math.max(2,Math.min(40,parsed.d));
  const normalized=normalizeDigits(brief);
