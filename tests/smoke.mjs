@@ -9,7 +9,7 @@ for(const marker of ["function parseBrief(text)","function generate(alternate=fa
 for(const id of ["brief","generate","generateAlt","designStyle","loadPbr","gltfFile","clearGlb","importProject","projectFile","save","undo","redo","svg","json","obj","propHeight","propRotation","rotateItem","suggestions","voiceLanguage"])assert.ok(html.includes('id="'+id+'"'),"Missing UI control: "+id);
 assert.ok(html.includes("data-brief="),"Quick command chips are missing");
 assert.ok(app.includes('spaceType:/شقة|منزل|فيلا|apartment|house/i'),"Room type inference should be available");
-for(const type of ["wardrobe","bookcase","desk","tv","fridge","stove","toilet","basin","sink","shower","bathtub","floorDrain","washer","waterHeater","ceilingLight","downlight","pendantLight","wallLight","hiddenStrip","drainLine","waterLine"])assert.ok(html.includes('data-tool="'+type+'"'),"Missing catalogue tool: "+type);
+for(const type of ["wardrobe","bookcase","desk","tv","fridge","stove","toilet","basin","sink","shower","bathtub","floorDrain","washer","waterHeater","ceilingLight","downlight","pendantLight","wallLight","hiddenStrip","switch","socket","drainLine","waterLine"])assert.ok(html.includes('data-tool="'+type+'"'),"Missing catalogue tool: "+type);
 assert.ok(app.includes('(["wall","drainLine","waterLine"].includes(item.type)?(values[2]===0&&values[3]===0)'),"JSON import must accept axis-aligned walls and pipe routes with one zero dimension");
 assert.ok(app.includes('rotation:((Number(item.rotation)||0)%360+360)%360'),"Imported object rotation must be normalized");
 assert.ok(app.includes('height:Math.max(.02,Math.min(3,Number(item.height)||itemPresets[item.type].height))'),"Imported object height must be validated");
@@ -22,6 +22,10 @@ assert.ok(app.includes("else if(e.pointerType===\"touch\"||e.button===0)"),"Sing
 for(const id of ["schedules","roomSchedule","openingSchedule","serviceSchedule","materialSchedule","refreshSchedules"])assert.ok(html.includes('id="'+id+'"'),"Missing architectural schedule UI: "+id);
 assert.ok(app.includes("function renderSchedules()")&&app.includes("wallArea=perimeter*a.h"),"Material quantities must derive from actual project dimensions");
 assert.ok(app.includes("function parseRoomRows(text)")&&app.includes("parsedSpaceRows.map"),"Room-by-room dimensions from the brief must populate the room schedule");
+assert.ok(app.includes('Math.abs(w-12)<.05&&Math.abs(d-10)<.05&&parsedSpaceRows.length===8'),"The supplied 12x10 eight-space reference plan must use its dedicated architectural layout");
+assert.ok(app.includes('type:"roomLabel"')&&app.includes('visibleLayers.has("dimensions")&&i.dimensions'),"Room names belong to the architecture layer and room dimensions to the dimensions layer");
+assert.ok(app.includes('if(i.type==="roomLabel")return;')&&app.includes('roomLabel:{size'),"Room labels must survive project import without becoming 3D geometry");
+assert.ok(app.includes('switch:"electrical",socket:"electrical"')&&app.includes('i.type==="switch"||i.type==="socket"'),"Electrical switches and outlets must be represented in both views");
 const parserMatch=app.match(/function parseRoomRows\\(text\\)\\{[\\s\\S]*?\\n\\}/);
 assert.ok(parserMatch,"Room dimension parser must be extractable for a behavior test");
 const parseRoomRows=vm.runInNewContext("("+parserMatch[0]+")");
