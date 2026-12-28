@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مخططات 2D بالكتابة</title>
+<meta name="claude:search" content="أداة ترسم مخططاً معمارياً ثنائي الأبعاد من وصف عربي، بجدران وأبواب ونوافذ وأبعاد ومواد أرضيات وجداول، مع تصدير DXF.">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#e9eef4;--ink:#13294b;--paper:#fff;--line:#b9c6d8;--acc:#1f4e8c;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1626;--ink:#dce8fa;--paper:#122440;--line:#35507a;--acc:#8fbaf5;--on:#0c1626;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1626;--ink:#dce8fa;--paper:#122440;--line:#35507a;--acc:#8fbaf5;--on:#0c1626;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 Alexandria,Tahoma,sans-serif}
+main{max-width:900px;margin:auto;padding:12px}
+h1{font-size:20px;margin:0 0 8px}
+textarea,button{font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);padding:8px 12px}
+textarea{width:100%}
+button{cursor:pointer;margin:6px 0 0 4px}
+#go,button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+button:disabled{opacity:.5}
+.scroll{background:var(--paper);border:1px solid var(--line);margin-top:10px;overflow:auto}
+svg{display:block;width:100%;direction:ltr}
+table{border-collapse:collapse;width:100%}
+.layers{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+td,th{border:1px solid var(--line);padding:4px 8px;text-align:right;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>مخططك المعماري</h1>
+<p><a href="room.html" style="color:inherit">تصميم غرفة 3D</a></p>
+<textarea id="q" rows="3" aria-label="اكتب طلبك" placeholder="اكتب طلباً جديداً أو تعديلاً، مثل: كبّر الصالة"></textarea>
+<button id="go">أرسل</button><button id="mic">تكلّم</button><button id="say" aria-pressed="false">قراءة الرد</button><button id="undo">تراجع</button><button id="zoom" aria-pressed="false">تكبير</button><button id="dxf" hidden>تنزيل DXF</button>
+<p id="msg" role="status">المعروض مثال لشقة 12×10 م. اكتب طلبك لتعديله.</p>
+<div id="tabs"></div>
+<div class="layers" id="layers" role="group" aria-label="الطبقات"></div>
+<div class="scroll" id="sheet"></div>
+<div class="scroll" id="tables"></div>
+<p>مخطط مبدئي، وليس للتنفيذ أو الترخيص قبل مراجعة مهندس مرخّص.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),EX=.25,IN=.15;
+const MAT={porcelain:'بورسلان 60×60',ceramic:'سيراميك مانع للانزلاق 30×30',wood:'باركيه خشب',concrete:'خرسانة مصقولة'};
+const R=(name,x,y,w,h,mat)=>({k:'room',name,x,y,w,h,mat}),O=(k,x,y,w,dir,flip)=>({k,x,y,w,dir,flip}),F=(t,x,y,w,h)=>({k:'rect',t,x,y,w,h});
+let plan={floors:[{name:'الدور الأرضي',shapes:[
+R('غرفة نوم 1',0,0,4,4.4,'wood'),R('غرفة نوم 2',4,0,4,4.4,'wood'),R('غرفة نوم 3',8,0,4,4.4,'wood'),R('ممر',0,4.4,12,1.3,'porcelain'),
+R('صالة ومدخل',0,5.7,5,4.3,'porcelain'),R('مطبخ',5,5.7,3,4.3,'ceramic'),R('حمام 1',8,5.7,2,4.3,'ceramic'),R('حمام 2',10,5.7,2,4.3,'ceramic'),
+O('window',1.2,0,1.6,'h'),O('window',5.2,0,1.6,'h'),O('window',9.2,0,1.6,'h'),O('window',0,7,1.8,'v'),O('window',5.8,10,1.4,'h'),O('window',8.7,10,.6,'h'),O('window',10.7,10,.6,'h'),
+O('door',2.8,4.4,.9,'h',true),O('door',6.8,4.4,.9,'h',true),O('door',8.3,4.4,.9,'h',true),O('door',3.6,5.7,1,'h'),O('door',5.3,5.7,.9,'h'),O('door',8.5,5.7,.8,'h'),O('door',10.5,5.7,.8,'h'),O('door',1.2,10,1.1,'h',true),
+F('bed',.5,.3,1.8,2),F('bed',4.5,.3,1.8,2),F('bed',8.5,.3,1.8,2),F('wardrobe',3.3,.3,.6,2),F('wardrobe',7.3,.3,.6,2),F('wardrobe',11.1,.3,.6,2),
+F('sofa',.3,6.3,.9,2.4),F('table',1.8,7,.7,1.1),F('counter',7.3,6.8,.6,2.9),F('stove',7.3,7.2,.6,.6),F('sink',7.3,8.4,.6,.6),
+F('sink',9.3,6.8,.55,.45),F('toilet',9.3,7.9,.55,.7),F('shower',8.15,8.75,1,1),F('sink',11.2,6.8,.55,.45),F('toilet',11.2,7.9,.55,.7),F('shower',10.15,8.75,1,1)]}]};
+let cur=0,history=[],zoom=false;
+const on={base:true,furn:true,elec:false,plumb:false},NAMES={base:'المخطط والقياسات',furn:'الأثاث',elec:'الكهرباء',plumb:'الصحي والصرف'};
+const vis=e=>e.lay==='san'?on.furn||on.plumb:on[e.lay||'base'];
+const COL={ELEC:'#e39b00',WIRE:'#e39b00',DRAIN:'#c07030',COLD:'#2b8be6',HOT:'#e0453a'};
+function services(S,rooms,ops,L,A,T,[X0,Y0,X1,Y1]){
+ const c={light:0,sw:0,soc:0,ac:0,fix:0,fd:0},near=(a,b)=>Math.abs(a-b)<.01;
+ const tag=(o,d)=>{o.lay=d==='ELEC'||d==='WIRE'?'elec':'plumb';o.dx=d;return o};
+ const ln=(a,b,p,q,d)=>L.push(tag([a,b,p,q,d],d)),ci=(x,y,r,d)=>A.push(tag([x,y,r],d)),tx=(x,y,t,d)=>T.push(tag([x,y,t,.16],d));
+ const route=(x,y,p,q,d)=>{ln(x,y,p,y,d);ln(p,y,p,q,d)};
+ const box=(x,y,t,d)=>{ln(x-.2,y-.14,x+.2,y-.14,d);ln(x+.2,y-.14,x+.2,y+.14,d);ln(x+.2,y+.14,x-.2,y+.14,d);ln(x-.2,y+.14,x-.2,y-.14,d);tx(x,y+.06,t,d)};
+ const e=ops.find(o=>o.k==='door'&&(o.dir==='v'?near(o.x,X0)||near(o.x,X1):near(o.y,Y0)||near(o.y,Y1)));
+ const db=!e?[X0+.5,Y0+.5]:e.dir==='v'?[e.x+(near(e.x,X0)?.45:-.45),e.y+e.w+.35]:[e.x+e.w+.45,e.y+(near(e.y,Y0)?.45:-.45)];
+ box(db[0],db[1],'DB','ELEC');
+ const blocked=(x,y)=>ops.some(o=>o.dir==='v'?Math.abs(x-o.x)<.4&&y>o.y-.15&&y<o.y+o.w+.15:Math.abs(y-o.y)<.4&&x>o.x-.15&&x<o.x+o.w+.15);
+ const holes=[];
+ for(const r of rooms){
+  const kit=/مطبخ/.test(r.name),wet=!kit&&(/حمام|دورة|غسيل|wc/i.test(r.name)||r.mat==='ceramic'),cx=r.x+r.w/2,cy=r.y+r.h/2,lights=[];
+  const nx=Math.max(1,Math.ceil(r.w/3.5)),ny=Math.max(1,Math.ceil(r.h/3.5));
+  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=r.x+r.w*(i+.5)/nx,y=r.y+r.h*(j+.5)/ny-(r.h<2?0:.3);lights.push([x,y]);ci(x,y,.14,'ELEC');ln(x-.1,y-.1,x+.1,y+.1,'ELEC');ln(x+.1,y-.1,x-.1,y+.1,'ELEC');c.light++}
+  for(let i=1;i<lights.length;i++)ln(...lights[i-1],...lights[i],'WIRE');
+  let s=[r.x+.3,r.y+.3];
+  for(const o of ops){if(o.k!=='door')continue;const v=o.dir==='v',a=v?o.y:o.x,p=v?o.x:o.y,lo=v?r.x:r.y,hi=lo+(v?r.w:r.h),from=v?r.y:r.x,len=v?r.h:r.w;
+   if((near(p,lo)||near(p,hi))&&a>=from-.01&&a<from+len){const along=Math.min(a+o.w+.2,from+len-.2),inw=(near(p,lo)?.28:-.28)*(wet?-1:1);s=v?[p+inw,along]:[along,p+inw];break}}
+  ci(...s,.07,'ELEC');tx(s[0]+.17,s[1]+.05,'S','ELEC');c.sw++;route(...s,...lights[0],'WIRE');route(...db,...s,'WIRE');
+  let pts=[[cx,r.y+.22],[cx,r.y+r.h-.22],[r.x+.22,cy],[r.x+r.w-.22,cy]].filter(p=>!blocked(...p));
+  if(wet||Math.min(r.w,r.h)<2)pts=pts.slice(0,1);
+  for(const[x,y]of pts){ci(x,y,.11,'ELEC');ln(x-.17,y,x+.17,y,'ELEC');if(wet||kit)tx(x,y-.16,'RCD','ELEC');c.soc++}
+  if(!wet&&!kit&&Math.min(r.w,r.h)>=2){box(r.x+r.w-.6,r.y+.55,'AC','ELEC');c.ac++}
+  const fx=S.filter(f=>f.k==='rect'&&['sink','toilet','shower'].includes(f.t)&&f.x+f.w/2>r.x&&f.x+f.w/2<r.x+r.w&&f.y+f.h/2>r.y&&f.y+f.h/2<r.y+r.h);
+  if(!fx.length)continue;
+  const top=near(r.y,Y0)&&!near(r.y+r.h,Y1),sx=r.x+.35,sy=top?r.y+.4:r.y+r.h-.4,my=top?Y0-.7:Y1+.7,wh=[r.x+r.w-.4,r.y+.4];
+  ci(sx,sy,.12,'DRAIN');tx(sx,sy-.18,'SP','DRAIN');ln(sx,sy,sx,my,'DRAIN');box(sx,my,'MH','DRAIN');holes.push([sx,my]);box(...wh,'WH','HOT');
+  for(const f of fx){const x=f.x+f.w/2,y=f.y+f.h/2;route(x,y,sx,sy,'DRAIN');tx(x,y-.12,f.t==='toilet'?'Ø100':'Ø50','DRAIN');c.fix++;
+   ln(sx+.18,sy,sx+.18,y+.08,'COLD');ln(sx+.18,y+.08,x,y+.08,'COLD');if(f.t!=='toilet')route(...wh,x,y-.05,'HOT')}
+  if(wet){const x=cx+.2,y=cy+.5;box(x,y,'FD','DRAIN');route(x,y,sx,sy,'DRAIN');c.fd++}
+ }
+ holes.sort((a,b)=>a[0]-b[0]);for(let i=1;i<holes.length;i++){route(...holes[i-1],...holes[i],'DRAIN');tx((holes[i-1][0]+holes[i][0])/2,holes[i][1]-.08,'Ø150','DRAIN')}
+ return c}
+const n=v=>Number.isFinite(+v)?Math.max(-500,Math.min(500,+v)):0;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function build(f){
+ const S=(f.shapes||[]).slice(0,400).map(s=>({...s,x:n(s.x),y:n(s.y),w:n(s.w),h:n(s.h)})),rooms=S.filter(s=>s.k==='room'),ops=S.filter(s=>s.k==='door'||s.k==='window');
+ const L=[],A=[],T=[],P=[],rows=[],sched=[];
+ const line=(a,b,c,d,y)=>L.push([a,b,c,d,y]);
+ const poly=(x,y,w,h,y_)=>{line(x,y,x+w,y,y_);line(x+w,y,x+w,y+h,y_);line(x+w,y+h,x,y+h,y_);line(x,y+h,x,y,y_)};
+ const text=(x,y,t,s,r)=>T.push([x,y,t,s||.22,r]);
+ const inside=(x,y)=>rooms.some(r=>x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h);
+ // wall under a segment: centre offset and thickness
+ const wall=(x,y,v)=>{const a=inside(x-(v?.05:0),y-(v?0:.05)),b=inside(x+(v?.05:0),y+(v?0:.05));return a&&b?[0,IN]:[a?-EX/2:EX/2,EX]};
+ const uniq=a=>[...new Set(a.map(v=>+v.toFixed(3)))].sort((p,q)=>p-q);
+ const xs=uniq(rooms.flatMap(r=>[r.x,r.x+r.w])),ys=uniq(rooms.flatMap(r=>[r.y,r.y+r.h])),seen=new Set();
+ for(const r of rooms){
+  P.push([r.x,r.y,r.w,r.h,MAT[r.mat]?r.mat:'porcelain']);
+  for(const[v,c,a,b]of[[0,r.y,r.x,r.x+r.w],[0,r.y+r.h,r.x,r.x+r.w],[1,r.x,r.y,r.y+r.h],[1,r.x+r.w,r.y,r.y+r.h]]){
+   const cuts=(v?ys:xs).filter(q=>q>=a-.001&&q<=b+.001);
+   for(let i=1;i<cuts.length;i++){const p=cuts[i-1],q=cuts[i],key=[v,c.toFixed(2),p,q].join();if(seen.has(key))continue;seen.add(key);
+    const[o,t]=wall(v?c:(p+q)/2,v?(p+q)/2:c,v),e=t===IN?IN/2:0;
+    const box=v?[c+o-t/2,p-e,t,q-p+2*e]:[p-e,c+o-t/2,q-p+2*e,t];P.push([...box,'wall']);poly(...box,'WALLS')}}
+  const half=(x,y,v)=>wall(x,y,v)[1]===EX?EX:IN/2;
+  const cx=r.x+r.w/2,cy=r.y+r.h/2,nw=r.w-half(r.x,cy,1)-half(r.x+r.w,cy,1),nh=r.h-half(cx,r.y,0)-half(cx,r.y+r.h,0);
+  const ty=r.h<2?cy-.12:r.y+r.h*.62;
+  text(cx,ty,r.name||'',.25);text(cx,ty+.33,`${nw.toFixed(2)}×${nh.toFixed(2)}  (${(nw*nh).toFixed(1)} m²)`,r.w<2.5?.16:.2);
+  rows.push([r.name,`${nw.toFixed(2)} × ${nh.toFixed(2)}`,(nw*nh).toFixed(1),MAT[r.mat]||MAT.porcelain])}
+ for(const s of S){const{x,y,w,h}=s,st=[L.length,A.length,T.length];
+  if(s.k==='rect'){poly(x,y,w,h,'FURN');const t=s.t;
+   if(t==='bed'){poly(x+w*.1,y+.1,w*.35,.4,'FURN');poly(x+w*.55,y+.1,w*.35,.4,'FURN');line(x,y+h*.35,x+w,y+h*.35,'FURN')}
+   else if(t==='toilet'){line(x,y+h*.3,x+w,y+h*.3,'FURN');A.push([x+w/2,y+h*.65,Math.min(w,h)*.3])}
+   else if(t==='sink')A.push([x+w/2,y+h/2,Math.min(w,h)*.33]);
+   else if(t==='stove')for(const i of[.3,.7])for(const j of[.3,.7])A.push([x+w*i,y+h*j,Math.min(w,h)*.13]);
+   else if(t==='shower'||t==='wardrobe'){line(x,y,x+w,y+h,'FURN');line(x+w,y,x,y+h,'FURN')}
+   else if(t==='sofa')poly(x+.2,y+.15,w-.2,h-.3,'FURN');
+   else if(t==='stairs')for(let i=1;i<10;i++)w>h?line(x+w*i/10,y,x+w*i/10,y+h,'FURN'):line(x,y+h*i/10,x+w,y+h*i/10,'FURN');
+   if(s.name)text(x+w/2,y+h/2,s.name,.2)}
+  else if(s.k==='line')line(x,y,n(s.x2),n(s.y2),'DETAILS');
+  else if(s.k==='circle')A.push([x,y,Math.abs(n(s.r))]);
+  if(s.k==='rect'&&s.t)[L,A,T].forEach((a,i)=>a.slice(st[i]).forEach(o=>o.lay=['sink','toilet','shower'].includes(s.t)?'san':'furn'))}
+ const count={door:0,window:0};
+ for(const s of ops){const v=s.dir==='v',len=s.w||.9,door=s.k==='door';
+  const[o,t]=wall(s.x+(v?0:len/2),s.y+(v?len/2:0),v),x=s.x+(v?o:0),y=s.y+(v?0:o),ex=x+(v?0:len),ey=y+(v?len:0);
+  const tag=(door?'D':'W')+(++count[s.k]);sched.push([tag,door?'باب':'نافذة',len.toFixed(2),door?'خشب (خارجي: حديد)':'ألمنيوم وزجاج مزدوج']);
+  P.push(v?[x-t/2,y,t,len,'gap']:[x,y-t/2,len,t,'gap']);
+  for(const q of[0,len])v?line(x-t/2,y+q,x+t/2,y+q,'WALLS'):line(x+q,y-t/2,x+q,y+t/2,'WALLS');
+  if(door){const k=s.flip?-1:1,px=x+(v?k*len:0),py=y+(v?0:k*len);line(x,y,px,py,'DOORS');A.push([x,y,len,[ex,ey],[px,py]]);text((x+ex)/2-(v?k*.3:0),(y+ey)/2-(v?0:k*.3),tag,.18)}
+  else{for(const q of[-t/2,-.03,.03,t/2])line(x+(v?q:0),y+(v?0:q),ex+(v?q:0),ey+(v?0:q),'WINDOWS');text((x+ex)/2+(v?.42:0),(y+ey)/2+(v?0:(o>0?.42:-.3)),tag,.18)}}
+ let b;
+ const px=L.flatMap(l=>[l[0],l[2]]).concat(A.flatMap(a=>[a[0]-a[2],a[0]+a[2]])),py=L.flatMap(l=>[l[1],l[3]]).concat(A.flatMap(a=>[a[1]-a[2],a[1]+a[2]]));
+ b=rooms.length?[xs[0],ys[0],xs.at(-1),ys.at(-1)]:px.length?[Math.min(...px),Math.min(...py),Math.max(...px),Math.max(...py)]:[0,0,10,8];
+ const[X0,Y0,X1,Y1]=b;
+ // dimension chain: v=vertical chain, at=position of dimension line
+ const chain=(pts,at,v)=>{if(pts.length<2)return;const a=pts[0],z=pts.at(-1);v?line(at,a,at,z,'DIMS'):line(a,at,z,at,'DIMS');
+  pts.forEach((p,i)=>{v?line(at-.12,p+.12,at+.12,p-.12,'DIMS'):line(p-.12,at+.12,p+.12,at-.12,'DIMS');if(i){const m=(p+pts[i-1])/2;text(v?at-.12:m,v?m:at-.1,(p-pts[i-1]).toFixed(2),.2,v)}})};
+ const near=(a,c)=>Math.abs(a-c)<.01,side=(f,v)=>uniq(rooms.filter(f).flatMap(r=>v?[r.y,r.y+r.h]:[r.x,r.x+r.w]));
+ chain(side(r=>near(r.y,Y0)),Y0-1.1);chain([X0,X1],Y0-1.8);chain(side(r=>near(r.y+r.h,Y1)),Y1+1.6);
+ chain(side(r=>near(r.x,X0),1),X0-1.1,1);chain([Y0,Y1],X0-1.8,1);chain(side(r=>near(r.x+r.w,X1),1),X1+1.6,1);
+ const nx=X1+1.4,ny=Y0-1.4;line(nx,ny+.5,nx,ny-.4,'DIMS');line(nx,ny-.4,nx-.18,ny,'DIMS');line(nx,ny-.4,nx+.18,ny,'DIMS');text(nx,ny-.55,'N',.3);
+ text((X0+X1)/2,Y1+2.4,(f.name||'المخطط')+' — الأبعاد بالمتر',.35);
+ const sv=rooms.length?services(S,rooms,ops,L,A,T,b):null;
+ return{L,A,T,P,rows,sched,sv,view:[X0-2.6,Y0-2.4,X1-X0+5,Y1-Y0+5.2]}}
+const rad=(a,p)=>Math.atan2(-(p[1]-a[1]),p[0]-a[0])*180/Math.PI;
+const sweep=a=>(a[3][0]-a[0])*(a[4][1]-a[1])-(a[3][1]-a[1])*(a[4][0]-a[0])>0;
+function svg(m){
+ const pat=(id,w,h,d)=>`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><path d="${d}" stroke="currentColor" stroke-width=".012" opacity=".3" fill="none"/></pattern>`;
+ let s=`<svg viewBox="${m.view.join(' ')}" style="width:${zoom?250:100}%" role="img" aria-label="المخطط المعماري"><defs>${pat('porcelain',.6,.6,'M0 0H.6M0 0V.6')}${pat('ceramic',.3,.3,'M0 0H.3M0 0V.3')}${pat('wood',1,.18,'M0 0H1M.5 0V.18')}${pat('concrete',.25,.25,'M.1 .1h.03')}</defs>`;
+ if(on.base)for(const k of['floor','wall','gap'])for(const[x,y,w,h,t]of m.P)if((t==='wall'||t==='gap'?t:'floor')===k)s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" style="fill:${k==='floor'?`url(#${t})`:k==='wall'?'var(--acc)':'var(--paper)'}"/>`;
+ for(const l of m.L){const[a,b,c,d,y]=l;if(vis(l)&&(y!=='WALLS'||Math.hypot(c-a,d-b)<=EX+.01))s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${COL[y]||'currentColor'}" stroke-dasharray="${y==='WIRE'?'.12 .08':'none'}" stroke-width="${y==='DOORS'?.05:y==='FURN'||y==='DIMS'||y==='WIRE'?.015:.025}"/>`}
+ for(const a of m.A)if(vis(a))s+=a[3]?`<path d="M${a[3]}A${a[2]} ${a[2]} 0 0 ${sweep(a)?1:0} ${a[4]}" fill="none" stroke="currentColor" stroke-width=".015"/>`:`<circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}" fill="none" stroke="${COL[a.dx]||'currentColor'}" stroke-width=".02"/>`;
+ for(const o of m.T){const[x,y,t,z,r]=o;if(vis(o))s+=`<text x="${x}" y="${y}" font-size="${z}" text-anchor="middle" fill="${COL[o.dx]||'currentColor'}" stroke="var(--paper)" stroke-width=".05" paint-order="stroke" direction="${/[\u0600-\u06ff]/.test(t)?'rtl':'ltr'}"${r?` transform="rotate(-90 ${x} ${y})"`:''}>${esc(t)}</text>`}
+ return s+'</svg>'}
+const table=(h,rows)=>rows.length?`<table><tr>${h.map(c=>'<th>'+c).join('')}</tr>${rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)).join('')).join('')}</table>`:'';
+function draw(){
+ $('tabs').replaceChildren(...plan.floors.map((f,i)=>{const b=document.createElement('button');b.textContent=f.name||'دور '+(i+1);b.setAttribute('aria-pressed',i===cur);b.onclick=()=>{cur=i;draw()};return b}));
+ $('layers').replaceChildren(...Object.keys(on).map(k=>{const b=document.createElement('button');b.textContent=NAMES[k];b.setAttribute('aria-pressed',on[k]);b.onclick=()=>{on[k]=!on[k];draw()};return b}));
+ const m=build(plan.floors[cur]);$('sheet').innerHTML=svg(m);
+ $('tables').innerHTML=table(['الفراغ','المقاس الصافي','م²','الأرضية'],m.rows)+table(['الرمز','النوع','العرض م','المادة المقترحة'],m.sched)+(m.rows.length?table(['الجدران','السماكة','المادة المقترحة'],[['خارجية','25 سم','بلوك معزول ولياسة ودهان'],['داخلية','15 سم','بلوك أسمنتي ولياسة ودهان']]):'')+(m.sv?table(['الخدمات','العدد'],[['نقاط إنارة',m.sv.light],['مفاتيح',m.sv.sw],['مآخذ',m.sv.soc],['مكيفات',m.sv.ac],['أدوات صحية',m.sv.fix],['صفايات أرضية',m.sv.fd]])+'<p>الكهرباء والصحي توزيع تخطيطي بقواعد عامة، ولم يُدقَّق على SBC 401 أو SBC 701. الأحمال والقواطع ومقاطع الأسلاك والميول والتهوية يحددها مهندس مختص.</p>':'')}
+function dxf(){
+ const o=['0','SECTION','2','ENTITIES'],add=(...a)=>o.push(...a.map(String));let dx=0;
+ const enc=t=>String(t).replace(/[\r\n]/g,' ').replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).padStart(4,'0').toUpperCase());
+ for(const f of plan.floors){const m=build(f),X=dx-m.view[0];
+  for(const[a,b,c,d,y]of m.L)add(0,'LINE',8,y,10,a+X,20,-b,11,c+X,21,-d);
+  for(const a of m.A){if(a[3]){const s=sweep(a);add(0,'ARC',8,'DOORS',10,a[0]+X,20,-a[1],40,a[2],50,rad(a,s?a[4]:a[3]),51,rad(a,s?a[3]:a[4]))}else add(0,'CIRCLE',8,a.dx||'FURN',10,a[0]+X,20,-a[1],40,a[2])}
+  for(const o of m.T){const[x,y,t,z,r]=o;add(0,'TEXT',8,o.dx||'TEXT',10,x+X,20,-y,40,z,1,enc(t),50,r?90:0,72,1,11,x+X,21,-y)}
+  dx+=m.view[2]+2}
+ add(0,'ENDSEC',0,'EOF');return o.join('\n')}
+const use=k=>window.claude?window.claude.use(k):Promise.resolve(null);
+const sampleP=use('sample');let dl=null;
+use('downloads').then(d=>{dl=d||{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/dxf'}));a.download=filename;document.body.appendChild(a);a.click();a.remove()}};$('dxf').hidden=false});
+$('dxf').onclick=async()=>{try{await dl.save({filename:'plan.dxf',data:dxf()})}catch(e){$('msg').textContent='لم يتم التنزيل.'}};
+$('zoom').onclick=()=>{zoom=!zoom;$('zoom').setAttribute('aria-pressed',zoom);draw()};
+const RULES=`You are an architect drafting 2D plans. Metres, x right, y down, origin top-left, outer size exactly as requested. Reply JSON only: {"floors":[{"name":"Arabic","shapes":[]}],"reply":"short Arabic note with assumptions"}.
+Shapes: {"k":"room","name":"Arabic","x","y","w","h","mat":"porcelain|ceramic|wood|concrete"}; rooms tile exactly with no gaps or overlaps (include corridors and entrance); walls are drawn automatically. {"k":"door"|"window","x","y","w","dir":"h|v","flip":bool}: x,y = start of opening exactly on a room edge; door hinge is at the start, flip false swings toward +y (h) or +x (v), flip true the opposite; swing into the room. Windows only on exterior edges. {"k":"rect","t":"bed|wardrobe|sofa|table|counter|stove|sink|toilet|shower|stairs|car","x","y","w","h"} furniture without names, clear of walls (0.25 exterior) and door swings. Sports pitches: no rooms; use rect (with name only if needed), line {"x","y","x2","y2"}, circle {"x","y","r"} with official dimensions.
+Understand Gulf/Saudi colloquial Arabic and typos (مجلس، مقلط، صالة، ملحق، حوش، درج، دورة مياه، وسّع، صغّر، ودّ، حط، شيل، قلّب). Words like يمين/فوق refer to the drawing: up is -y. "This" or "it" refers to the last thing discussed in the conversation. When editing, change only what was asked and keep everything else. Design creatively like an experienced architect: separate guest and family zones, privacy from the entrance, natural light, short circulation, and vary layouts rather than equal boxes. If the person is only discussing, asking for opinions, or the request is ambiguous, answer or ask one question and return "floors":[] ; offer two ideas when useful and execute once they agree. The reply must be in friendly Saudi dialect, up to 3 sentences, saying what changed.
+Never add text or dimension shapes: labels and dimensions are automatic. Every room reachable by a door. Corridors >=1.2, bathrooms >=1.8 wide. Stairs and lift align between floors. Repeated floors: output one and say how many. Under 150 shapes per floor. Return the complete plan.`;
+
+const norm=t=>t.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064b-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/٫/g,'.').toLowerCase();
+const WORDS={'واحده':1,'غرفتين':2,'حمامين':2,'ثلاث':3,'اربع':4,'خمس':5,'مترين':2,'نص':.5};
+const word=t=>{for(const k in WORDS)if(t.includes(k))return WORDS[k];return null};
+function apartment(W,H,beds,baths){
+ const bh=+((H-1.3)/2).toFixed(2),y=+(bh+1.3).toFixed(2),low=+(H-y).toFixed(2),S=[],bw=W/beds;
+ const door=(x,yy,w,flip)=>S.push(O('door',+x.toFixed(2),yy,w,'h',flip));
+ for(let i=0;i<beds;i++){const x=+(i*bw).toFixed(2),w=+(+((i+1)*bw).toFixed(2)-x).toFixed(2);S.push(R('غرفة نوم '+(i+1),x,0,w,bh,'wood'),O('window',x+w/2-.7,0,1.4,'h'),F('bed',x+.4,.3,Math.min(1.8,w-1.3),2),F('wardrobe',x+w-.75,.3,.6,1.6));door(x+w-1.2,bh,.9,true)}
+ S.push(R('ممر',0,bh,W,1.3,'porcelain'));
+ const bathW=1.9,kw=3,lw=+(W-kw-baths*bathW).toFixed(2);
+ S.push(R('صالة ومدخل',0,y,lw,low,'porcelain'),R('مطبخ',lw,y,kw,low,'ceramic'),F('sofa',.3,y+.5,.9,2.2),F('counter',lw+kw-.7,y+1,.6,2.4),F('stove',lw+kw-.7,y+1.3,.6,.6),F('sink',lw+kw-.7,y+2.5,.6,.6),O('window',0,y+low/2-.8,1.6,'v'),O('window',lw+.8,H,1.4,'h'));
+ door(lw-1.2,y,1);door(lw+.3,y,.9);door(1,H,1.1,true);
+ for(let i=0;i<baths;i++){const x=+(lw+kw+i*bathW).toFixed(2);S.push(R('حمام '+(i+1),x,y,bathW,low,'ceramic'),F('sink',x+1.15,y+.9,.55,.45),F('toilet',x+1.15,y+1.8,.55,.7),F('shower',x+.2,y+low-1.25,1,1),O('window',x+.65,H,.6,'h'));door(x+.45,y,.8)}
+ return{floors:[{name:'الدور الأرضي',shapes:S}]}}
+function pitch(){const l=(x,y,w,h)=>({k:'rect',x,y,w,h}),c=(x,y,r)=>({k:'circle',x,y,r});
+ return{floors:[{name:'ملعب كرة قدم 105×68',shapes:[l(0,0,105,68),{k:'line',x:52.5,y:0,x2:52.5,y2:68},c(52.5,34,9.15),c(52.5,34,.2),l(0,13.84,16.5,40.32),l(88.5,13.84,16.5,40.32),l(0,24.84,5.5,18.32),l(99.5,24.84,5.5,18.32),c(11,34,.2),c(94,34,.2)]}]}}
+// free offline command engine: returns {floors, reply}
+function local(q){
+ const t=norm(q),no=r=>({floors:[],reply:r});
+ if(t.includes('ملعب'))return t.includes('سله')||t.includes('طايره')||t.includes('تنس')||t.includes('بادل')?no('حاليا اعرف ملعب كرة القدم بس.'):{...pitch(),reply:'رسمت لك ملعب كرة قدم 105 في 68.'};
+ if(/عماره|فيلا|دور ثاني|مقلط|ملحق|حوش/.test(t))return no('هذا الطلب يحتاج ذكاء اصطناعي. النسخة المجانية ترسم شقة أو ملعب كرة قدم وتعدل عليها.');
+ const dim=t.match(/(\d+(?:\.\d+)?)\s*(?:×|x|\*|في)\s*(\d+(?:\.\d+)?)/);
+ if(t.includes('شقه')){
+  const W=dim?+dim[1]:12,H=dim?+dim[2]:10,num=(re,w2,d)=>{const m=t.match(re);return m?+m[1]:t.includes(w2)?2:d};
+  const beds=num(/(\d)\s*(?:غرف|نوم)/,'غرفتين',t.includes('ثلاث')?3:t.includes('اربع')?4:2),baths=num(/(\d)\s*(?:حمام|دورات)/,'حمامين',1);
+  if(beds<1||beds>5||baths<1||baths>3||W<9||H<8||W>30||H>20||W/beds<2.7||W-3-baths*1.9<3)return no('المقاس ما يكفي. جرب مثلا: شقة 12×10 فيها 3 غرف وحمامين.');
+  return{...apartment(W,H,beds,baths),reply:`تم، رسمت شقة ${W} في ${H} فيها ${beds} غرف نوم و${baths} حمام.`}}
+ const p=JSON.parse(JSON.stringify(plan)),shapes=p.floors[cur].shapes,rooms=shapes.filter(s=>s.k==='room');
+ const room=rooms.find(r=>t.includes(norm(r.name)))||rooms.find(r=>norm(r.name).split(' ').some(w=>w.length>2&&t.includes(w.replace(/^ال/,''))&&!['غرفه','نوم'].includes(w)));
+ const grow=/كبر|وسع|زد|زيد/.test(t),shrink=/صغر|قلص|ضيق/.test(t);
+ if(grow||shrink){if(!room)return no('اي غرفة تقصد؟');
+  const m=t.match(/(\d+(?:\.\d+)?)\s*(?:متر|م(?:\s|$))/),amt=(m?+m[1]:word(t)||(/متر/.test(t)?1:.5))*(grow?1:-1),v=/طول/.test(t),k=v?'y':'x',dk=v?'h':'w';
+  if(room[dk]+amt<1.5||amt>10)return no('المقاس الجديد غير مناسب.');
+  const edge=room[k]+room[dk]-.01,mid=room[k]+room[dk]/2;
+  for(const s of shapes){const a=s[k];if(a===undefined)continue;
+   if(s.k==='room'){const end=a+s[dk];if(a>=edge)s[k]=+(a+amt).toFixed(2);else if(end>=edge)s[dk]=+(s[dk]+amt).toFixed(2)}
+   else if(a>mid)s[k]=+(a+amt).toFixed(2)}
+  return{floors:p.floors,reply:`تم، ${grow?'كبرت':'صغرت'} ${room.name} ${Math.abs(amt)} متر.`}}
+ const mat=/خشب|باركيه/.test(t)?'wood':/بورسلان/.test(t)?'porcelain':/سيراميك/.test(t)?'ceramic':/خرسان/.test(t)?'concrete':null;
+ if(mat){(room?[room]:rooms).forEach(r=>r.mat=mat);return{floors:p.floors,reply:'غيرت الأرضية.'}}
+ if(/شيل|احذف|امسح/.test(t)&&/اثاث|عفش/.test(t)){p.floors[cur].shapes=shapes.filter(s=>!(s.k==='rect'&&s.t&&!['sink','toilet','shower'].includes(s.t)&&(!room||(s.x>=room.x&&s.x<room.x+room.w&&s.y>=room.y&&s.y<room.y+room.h))));return{floors:p.floors,reply:'شلت الأثاث.'}}
+ return no('ما فهمت. قل مثلا: شقة 12×10 فيها 3 غرف، كبر الصالة متر، خل أرضية المطبخ سيراميك، شيل الأثاث، طفي الكهرباء، تراجع.')}
+function command(q){
+ const t=norm(q);
+ if(/تراجع|رجع/.test(t)){$('undo').click();return true}
+ const k=/كهرب/.test(t)?'elec':/صرف|صحي|سباكه/.test(t)?'plumb':/اثاث|عفش/.test(t)?'furn':null;
+ if(k&&/اعرض|وري|شغل|فعل|اظهر|طفي|اخف|سكر/.test(t)){on[k]=!/طفي|اخف|سكر/.test(t);draw();say((on[k]?'شغلت طبقة ':'طفيت طبقة ')+NAMES[k]);return true}
+ return false}
+const chat=[];let speak=false;
+const say=t=>{$('msg').textContent=t;if(speak&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';const v=speechSynthesis.getVoices().find(v=>/ar[-_]SA/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}};
+$('say').onclick=()=>{speak=!speak;$('say').setAttribute('aria-pressed',speak);if(!speak&&window.speechSynthesis)speechSynthesis.cancel()};
+let rec=null;
+$('mic').onclick=()=>{
+ if(rec){rec.stop();return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const fail=why=>{$('q').focus();say(why+' تقدر تستخدم مايك لوحة المفاتيح.')};
+ if(!SR)return fail('متصفحك ما يدعم التعرف على الصوت.');
+ if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(''))}
+ speak=true;$('say').setAttribute('aria-pressed',true);
+ const r=new SR();r.lang='ar-SA';r.interimResults=true;let text='',err='';
+ r.onresult=e=>{text=Array.from(e.results).map(x=>x[0].transcript).join('');$('q').value=text};
+ r.onerror=e=>err=e.error;
+ r.onend=()=>{rec=null;$('mic').textContent='تكلّم';if(err==='not-allowed'||err==='service-not-allowed')fail('اسمح للمتصفح باستخدام المايك (ويتطلب رابط https).');else if(text)$('go').click();else fail('ما سمعت شي.')};
+ try{r.start();rec=r;$('mic').textContent='إيقاف';$('msg').textContent='أسمعك…'}catch(e){fail('تعذر تشغيل المايك.')}};
+$('go').onclick=async()=>{
+ const q=$('q').value.trim();if(!q)return;if(command(q)){$('q').value='';return}$('go').disabled=true;$('msg').textContent='جاري الرسم، قد يأخذ دقيقة…';
+ try{const sample=await sampleP;
+  const res=!sample?local(q):await sample.json(`${RULES}\nCurrent plan: ${JSON.stringify(plan)}\nConversation: ${JSON.stringify(chat.slice(-8))}\nRequest: ${q}`,{cache:false,modelTier:'complex'});
+  if(Array.isArray(res.floors)&&res.floors.length){history.push(plan);plan={floors:res.floors.slice(0,10)};cur=0;draw();$('q').value=''}
+  const reply=String(res.reply||'تم.');chat.push({user:q,you:reply});$('q').value='';say(reply);
+ }catch(e){$('msg').textContent=e.code==='rate_limited'?'طلبات كثيرة، انتظر قليلاً.':'تعذّر الرسم. جرّب طلباً أبسط أو أعد المحاولة.'}
+ finally{$('go').disabled=false}};
+$('undo').onclick=()=>{if(history.length){plan=history.pop();cur=0;draw();$('msg').textContent='رجعت خطوة.'}};
+draw();
+</script>
+</body>
+</html>

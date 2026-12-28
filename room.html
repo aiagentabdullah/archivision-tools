@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صمّم بالكتابة</title>
+<meta name="claude:search" content="أداة تصميم داخلي تكتب فيها طلبك بالعربي فتظهر الغرفة ثلاثية الأبعاد بمقاسات بالمتر. تضيف الأثاث والأبواب والنوافذ وتغيّر الخامات وتحسب الدهان والأرضية.">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f3;--ink:#14323a;--card:#fff;--line:#c3d0d3;--acc:#0f6e74;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1d22;--ink:#e3eef0;--card:#172a30;--line:#2e474f;--acc:#5cc4c4;--on:#082024;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1d22;--ink:#e3eef0;--card:#172a30;--line:#2e474f;--acc:#5cc4c4;--on:#082024;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Alexandria,Tahoma,sans-serif}
+main{max-width:760px;margin:auto;padding:14px}
+h1{font-size:22px;margin:0 0 8px}
+#view{height:54vh;min-height:300px;background:var(--card);border:1px solid var(--line);touch-action:none;cursor:grab}
+form{display:flex;gap:8px;margin:10px 0}
+input,button{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+input{flex:1;min-width:0}
+button{cursor:pointer}
+form button{background:var(--acc);color:var(--on);font-weight:700}
+button:disabled{opacity:.5}
+#msg{min-height:26px;white-space:pre-line}
+#stats{border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html" style="color:inherit">مخططات 2D</a></p>
+<h1>صمّم غرفتك بالكتابة</h1>
+<div id="view" aria-label="عرض ثلاثي الأبعاد، اسحب للتدوير"></div>
+<form id="f"><input id="q" placeholder="مثال: مجلس 6×4 وكنبتين وطاولة وشباك" aria-label="اكتب طلبك"><button id="go">نفّذ</button><button id="mic" type="button">تكلّم</button></form>
+<div id="msg" role="status">اكتب طلبك، واسحب المجسم لتدويره.</div>
+<button id="undo" type="button">تراجع</button>
+<p id="stats"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// name: [width, depth, height, color]
+const CAT={sofa:['كنبة',2.2,.9,.8,'#8a9a8c'],armchair:['كرسي مريح',.8,.8,.8,'#a58b73'],table:['طاولة قهوة',1.1,.6,.4,'#7b5a3c'],bed:['سرير',1.6,2,.5,'#b9c3d0'],wardrobe:['دولاب',1.8,.6,2.2,'#c8b49a'],desk:['مكتب',1.4,.7,.75,'#8b6b4a'],chair:['كرسي',.5,.5,.9,'#4f6470'],tv:['طاولة تلفزيون',1.8,.4,.5,'#333b40'],plant:['نبتة',.4,.4,1.2,'#3f7d4e'],rug:['سجادة',2.5,1.7,.02,'#a4564a']};
+const WALLS=['north','south','east','west'];
+let S={w:5,l:4,h:3,floor:'#b08760',wall:'#e8e2d8',items:[],openings:[]},history=[];
+let R,scene,cam,walls=[],ang=.7,el=.75;
+try{R=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){$('view').textContent='تعذّر تشغيل العرض ثلاثي الأبعاد على هذا الجهاز.';}
+function box(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}
+const size=i=>{const c=CAT[i.type],t=i.rot%180!==0;return{w:t?c[2]:c[1],d:t?c[1]:c[2]}};
+function problem(s){
+ for(let a=0;a<s.items.length;a++){const i=s.items[a],p=size(i),n=CAT[i.type][0];
+  if(Math.abs(i.x)+p.w/2>s.w/2+.001||Math.abs(i.z)+p.d/2>s.l/2+.001)return n+' تخرج عن حدود الغرفة';
+  if(CAT[i.type][3]>s.h)return n+' أعلى من السقف';
+  for(const j of s.items.slice(a+1)){const q=size(j);if(i.type!=='rug'&&j.type!=='rug'&&Math.abs(i.x-j.x)<(p.w+q.w)/2-.001&&Math.abs(i.z-j.z)<(p.d+q.d)/2-.001)return n+' تتداخل مع '+CAT[j.type][0]}}
+ for(const o of s.openings){const len=o.wall==='north'||o.wall==='south'?s.w:s.l;if(Math.abs(o.offset)+(o.type==='door'?.5:.75)>len/2+.001)return 'الباب أو الشباك أطول من الجدار'}
+ return null}
+function draw(){
+ $('stats').textContent=stats();
+ if(!R)return;
+ scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
+ scene=new THREE.Scene();walls=[];
+ scene.add(new THREE.HemisphereLight(0xffffff,0x667077,.85));
+ const sun=new THREE.DirectionalLight(0xfff0dd,.45);sun.position.set(3,6,2);scene.add(sun);
+ box(S.w,.08,S.l,S.floor,0,-.04,0);
+ for(const n of WALLS){const hz=n==='north'||n==='south',sg=n==='north'||n==='west'?-1:1,g=new THREE.Group();
+  const m=box(hz?S.w:.08,S.h,hz?.08:S.l,S.wall,hz?0:sg*(S.w/2+.04),S.h/2,hz?sg*(S.l/2+.04):0);g.add(m);
+  for(const o of S.openings.filter(o=>o.wall===n)){const door=o.type==='door',ow=door?1:1.5,oh=door?2.1:1.2;
+   g.add(box(hz?ow:.12,oh,hz?.12:ow,door?'#6d4c35':'#8ecae6',hz?o.offset:sg*(S.w/2+.03),door?oh/2:1.5,hz?sg*(S.l/2+.03):o.offset))}
+  scene.add(g);walls.push({g,x:hz?0:sg,z:hz?sg:0})}
+ for(const i of S.items){const c=CAT[i.type],g=new THREE.Group();g.position.set(i.x,0,i.z);g.rotation.y=i.rot*Math.PI/180;scene.add(g);
+  const part=(w,h,d,x,y,z)=>g.add(box(w,h,d,c[4],x,y,z));
+  const[,w,d,h]=c;
+  if(i.type==='sofa'||i.type==='armchair'){part(w,.42,d,0,.21,0);part(w,h-.42,.22,0,.42+(h-.42)/2,-d/2+.11);part(.16,.2,d,-w/2+.08,.52,0);part(.16,.2,d,w/2-.08,.52,0)}
+  else if(i.type==='table'||i.type==='desk'){part(w,.06,d,0,h-.03,0);for(const a of[-1,1])for(const b of[-1,1])part(.06,h-.06,.06,a*(w/2-.06),(h-.06)/2,b*(d/2-.06))}
+  else if(i.type==='chair'){part(w,.45,d,0,.22,0);part(w,.45,.07,0,.67,-d/2+.035)}
+  else part(w,h,d,0,h/2,0)}
+ render()}
+function render(){
+ if(!R)return;
+ const v=$('view'),a=v.clientWidth/v.clientHeight;R.setSize(v.clientWidth,v.clientHeight);
+ cam.aspect=a;cam.updateProjectionMatrix();
+ const r=Math.max(S.w,S.l,S.h)*1.8/Math.min(1,a*1.1);
+ cam.position.set(r*Math.cos(el)*Math.sin(ang),r*Math.sin(el),r*Math.cos(el)*Math.cos(ang));cam.lookAt(0,.6,0);
+ for(const w of walls)w.g.visible=cam.position.x*w.x+cam.position.z*w.z<0;
+ R.render(scene,cam)}
+function stats(){
+ const floor=S.w*S.l,open=S.openings.reduce((t,o)=>t+(o.type==='door'?2.1:1.8),0),paint=2*(S.w+S.l)*S.h-open;
+ return `الغرفة ${S.w}×${S.l} م، الارتفاع ${S.h} م. الأرضية ${floor.toFixed(1)} م² (${(floor*1.1).toFixed(1)} م² مع 10% هدر). الجدران ${paint.toFixed(1)} م²، والدهان تقريباً ${(paint*2/10).toFixed(1)} لتر لوجهين بافتراض 10 م² للتر.\n${S.items.map(i=>CAT[i.type][0]+' '+CAT[i.type][1]+'×'+CAT[i.type][2]).join('، ')}`}
+if(R){scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(38,1,.1,500);R.setPixelRatio(Math.min(devicePixelRatio,2));$('view').appendChild(R.domElement);
+ let p=null;const v=$('view');
+ v.onpointerdown=e=>{p=e;v.setPointerCapture(e.pointerId)};v.onpointerup=v.onpointercancel=()=>p=null;
+ v.onpointermove=e=>{if(!p)return;ang-=(e.clientX-p.clientX)*.01;el=Math.min(1.5,Math.max(.2,el+(e.clientY-p.clientY)*.01));p=e;render()};
+ addEventListener('resize',render)}
+draw();
+const num=(v,d,a,b)=>Number.isFinite(+v)&&v!==null&&v!==''?Math.min(b,Math.max(a,+v)):d;
+const color=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
+function apply(res){
+ const n=JSON.parse(JSON.stringify(S)),r=res.room||{};
+ n.w=num(r.w,n.w,2,20);n.l=num(r.l,n.l,2,20);n.h=num(r.h,n.h,2.2,6);n.floor=color(r.floor,n.floor);n.wall=color(r.wall,n.wall);
+ if(Array.isArray(res.items))n.items=res.items.filter(i=>CAT[i.type]).slice(0,30).map(i=>({type:i.type,x:num(i.x,0,-10,10),z:num(i.z,0,-10,10),rot:(Math.round(num(i.rot,0,0,360)/90)*90)%360}));
+ if(Array.isArray(res.openings))n.openings=res.openings.filter(o=>WALLS.includes(o.wall)&&(o.type==='door'||o.type==='window')).slice(0,8).map(o=>({type:o.type,wall:o.wall,offset:num(o.offset,0,-10,10)}));
+ return n}
+function localRoom(q){
+ const t=q.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[\u064b-\u0652]/g,'');
+ const res={room:{},items:S.items.slice(),openings:S.openings.slice(),reply:'تم.'},m=t.match(/(\d+(?:\.\d+)?)\s*(?:×|x|\*|في)\s*(\d+(?:\.\d+)?)/);
+ if(m){res.room.w=+m[1];res.room.l=+m[2]}
+ const col=/غامق/.test(t)?'#5a3d28':/خشب/.test(t)?'#b08760':/بيج/.test(t)?'#d9c7a7':/ابيض/.test(t)?'#f2f0ea':/رمادي/.test(t)?'#9aa0a4':null;
+ if(col)res.room[/ارض/.test(t)?'floor':'wall']=col;
+ const keys={sofa:/كنب/,armchair:/كرسي مريح/,table:/طاوله قهوه|طاوله(?! تلفزيون)/,bed:/سرير/,wardrobe:/دولاب/,desk:/مكتب/,chair:/كرسي(?! مريح)/,tv:/تلفزيون/,plant:/نبته|نباتات|زرع/,rug:/سجاد|زوليه/};
+ let added=0;
+ for(const type in keys){if(!keys[type].test(t))continue;
+  if(/شيل|احذف|امسح/.test(t)){res.items=res.items.filter(i=>i.type!==type);added++;continue}
+  const count=/كنبتين|كرسيين/.test(t)&&(type==='sofa'||type==='chair')?2:1;
+  for(let n=0;n<count;n++){const W=res.room.w||S.w,L=res.room.l||S.l;let found=null;
+   for(let z=-L/2;z<=L/2&&!found;z+=.2)for(let x=-W/2;x<=W/2&&!found;x+=.2){const item={type,x:+x.toFixed(2),z:+z.toFixed(2),rot:0};if(!problem({...S,w:W,l:L,items:res.items.concat(item),openings:[]}))found=item}
+   if(found){res.items.push(found);added++}else res.reply='ما فيه مكان كافي لبعض القطع.'}}
+ const wall=/شمال/.test(t)?'north':/جنوب/.test(t)?'south':/شرق/.test(t)?'east':/غرب/.test(t)?'west':'north';
+ if(/شباك|نافذه/.test(t)){res.openings.push({type:'window',wall,offset:0});added++}
+ if(/باب/.test(t)){res.openings.push({type:'door',wall:/شباك/.test(t)?'south':wall,offset:0});added++}
+ if(!m&&!col&&!added)res.reply='ما فهمت. قل مثلا: غرفة 6×4، أضف كنبتين، خل الأرضية خشب، شيل السجاده.';
+ return res}
+const samplePromise=window.claude?window.claude.use('sample'):Promise.resolve(null);
+$('f').onsubmit=async e=>{
+ e.preventDefault();const q=$('q').value.trim();if(!q)return;
+ $('go').disabled=true;$('msg').textContent='جاري التصميم…';
+ try{
+  const sample=await samplePromise;
+  if(!sample){const res=localRoom(q),next=apply(res),bad=problem(next);if(bad){$('msg').textContent=bad;return}history.push(S);S=next;draw();$('msg').textContent=res.reply;$('q').value='';return}
+  const rules=`You edit a room model. Units: metres. Origin is the floor centre; x spans width w (west negative), z spans length l (north negative). rot is 0,90,180,270; at rot 0 the item's back faces north, 90 west, 180 south, 270 east. rot 90/270 swaps width and depth. Items must stay fully inside and not overlap (rug may). openings.offset is the centre along the wall (x for north/south, z for east/west); door is 1 m wide, window 1.5 m. Catalog type:[name,width,depth,height]: ${JSON.stringify(Object.fromEntries(Object.entries(CAT).map(([k,c])=>[k,c.slice(0,4)])))}
+Current state: ${JSON.stringify(S)}
+Reply with JSON only: {"room":{"w","l","h","floor":"#rrggbb","wall":"#rrggbb"},"items":[{"type","x","z","rot"}],"openings":[{"type":"door|window","wall":"north|south|east|west","offset"}],"reply":"short Arabic sentence"}. items and openings are the COMPLETE new lists. If something is not in the catalog or unsupported, say so in reply. If essential information is missing, ask in reply and change nothing.
+Request: `;
+  let prompt=rules+q,next,err;
+  for(let t=0;t<2;t++){const res=await sample.json(prompt,{cache:false});next=apply(res);err=problem(next);
+   if(!err){history.push(S);S=next;draw();$('msg').textContent=String(res.reply||'تم.');$('q').value='';return}
+   prompt=rules+q+'\nYour previous answer was rejected: '+err+'. Fix it.'}
+  $('msg').textContent='لم أنفّذ الطلب: '+err+'. كبّر الغرفة أو قلّل القطع.';
+ }catch(x){$('msg').textContent=x.code==='rate_limited'?'طلبات كثيرة، انتظر قليلاً ثم أعد المحاولة.':'تعذّر تنفيذ الطلب، أعد المحاولة.'}
+ finally{$('go').disabled=false}};
+$('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,fail=()=>{$('q').focus();$('msg').textContent='المايك غير متاح. استخدم مايك لوحة المفاتيح.'};if(!SR)return fail();const x=new SR();x.lang='ar-SA';x.onresult=e=>{$('q').value=e.results[0][0].transcript;$('go').click()};x.onerror=fail;try{x.start();$('msg').textContent='أسمعك…'}catch(e){fail()}};
+$('undo').onclick=()=>{if(history.length){S=history.pop();draw();$('msg').textContent='رجعت خطوة.'}};
+</script>
+</body>
+</html>
