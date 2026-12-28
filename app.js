@@ -33,7 +33,7 @@ function draw(){
  if(visibleLayers.has("dimensions")){ctx.save();ctx.strokeStyle="#f2c66d";ctx.fillStyle="#f2c66d";ctx.lineWidth=1.5;ctx.font="bold 13px Arial";ctx.textAlign="center";const top=ORIGIN-48,left=ORIGIN-52;ctx.beginPath();ctx.moveTo(ORIGIN,top);ctx.lineTo(ORIGIN+rw,top);ctx.moveTo(ORIGIN,top-7);ctx.lineTo(ORIGIN,top+7);ctx.moveTo(ORIGIN+rw,top-7);ctx.lineTo(ORIGIN+rw,top+7);ctx.moveTo(left,ORIGIN);ctx.lineTo(left,ORIGIN+rd);ctx.moveTo(left-7,ORIGIN);ctx.lineTo(left+7,ORIGIN);ctx.moveTo(left-7,ORIGIN+rd);ctx.lineTo(left+7,ORIGIN+rd);ctx.stroke();ctx.fillText(a.w.toFixed(2)+" m",ORIGIN+rw/2,top-8);ctx.save();ctx.translate(left-10,ORIGIN+rd/2);ctx.rotate(-Math.PI/2);ctx.fillText(a.d.toFixed(2)+" m",0,0);ctx.restore();ctx.restore()}
  items.filter(i=>visibleLayers.has(layerFor(i))).forEach(i=>{const px=ORIGIN+i.x*UNIT,py=ORIGIN+i.y*UNIT,iw=i.w*UNIT,ih=i.h*UNIT;
  ctx.save();ctx.fillStyle=i.type==="wall"?colors.wall:(colors[i.type]||"#aaa");ctx.strokeStyle=i.id===selected?"#d19d46":"#34465a";ctx.lineWidth=i.id===selected?3:1.5;
- if(i.type==="roomLabel"){ctx.fillStyle="#dbe7f4";ctx.font="bold 12px Arial";ctx.textAlign="center";const lines=String(i.label||"").split("\\n");lines.forEach((line,n)=>ctx.fillText(line,px+iw/2,py+ih/2+(n-(lines.length-1)/2)*18))}
+ if(i.type==="roomLabel"){ctx.fillStyle="#dbe7f4";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText(String(i.label||""),px+iw/2,py+ih/2-4);if(visibleLayers.has("dimensions")&&i.dimensions){ctx.fillStyle="#f2c66d";ctx.font="10px Arial";ctx.fillText(i.dimensions,px+iw/2,py+ih/2+14)}}
  else if(i.type==="wall"){ctx.strokeStyle="#dce5ef";ctx.lineWidth=Math.max(5,(i.thickness||.14)*UNIT);ctx.lineCap="square";ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke();ctx.strokeStyle="#6d8195";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke()}
  else if(i.type==="drainLine"||i.type==="waterLine"){ctx.strokeStyle=i.type==="drainLine"?"#8b5b3e":"#3189c7";ctx.lineWidth=i.type==="drainLine"?4:3;ctx.setLineDash(i.type==="drainLine"?[7,4]:[]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke();ctx.setLineDash([])}
  else if(i.type==="door"){ctx.fillStyle="#05080d";ctx.fillRect(px-2,py-2,iw+4,ih+4);ctx.strokeStyle="#e5edf5";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,py+ih/2);ctx.lineTo(px,py+ih/2+iw*.92);ctx.stroke();ctx.beginPath();ctx.arc(px,py+ih/2,iw*.92,0,Math.PI/2);ctx.stroke()}
@@ -179,7 +179,7 @@ function generate(alternate=false){
   [[0,1.55],[2.45,5.55],[6.45,9.55],[10.45,12]].forEach(([x1,x2])=>segment(x1,4.4,x2,4.4));
   [[0,2.05],[2.95,5.5],[5.5,6.9],[7.8,9],[9.9,10.8],[11.7,12]].forEach(([x1,x2])=>segment(x1,5.7,x2,5.7));
   [[5,6.35,7.25,10],[8,6.35,7.25,10],[10,6.35,7.25,10]].forEach(([x,y1,y2,end])=>{segment(x,5.7,x,y1);segment(x,y2,x,end)});
-  const label=(name,x,y,ww,hh,dimensions)=>items.push({id:String(Date.now()+Math.random()),type:"roomLabel",x,y,w:ww,h:hh,height:.02,rotation:0,material:"white",label:name+"\\n"+dimensions});
+  const label=(name,x,y,ww,hh,dimensions)=>items.push({id:String(Date.now()+Math.random()),type:"roomLabel",x,y,w:ww,h:hh,height:.02,rotation:0,material:"white",label:name,dimensions});
   label("غرفة نوم 1",0.25,1.6,3.5,1.1,"3.67 × 4.08 م · 15.0 م²");
   label("غرفة نوم 2",4.25,1.6,3.5,1.1,"3.85 × 4.08 م · 15.7 م²");
   label("غرفة نوم 3",8.25,1.6,3.5,1.1,"3.67 × 4.08 م · 15.0 م²");
@@ -199,6 +199,7 @@ function generate(alternate=false){
   put("sofa",.45,6.15,2.4,.9,"أريكة","fabric");put("table",1.1,7.45,1.1,.65,"طاولة وسط","stone");put("tv",3.6,6.2,1.1,.35,"وحدة تلفاز","oak");
   put("kitchen",5.15,6.05,2.5,.65,"وحدات مطبخ","stone");put("fridge",7.05,8.9,.7,.7,"ثلاجة","white");put("stove",5.25,8.9,.65,.6,"موقد","stone");put("sink",6.05,8.9,.8,.58,"حوض مطبخ","stone");
   for(const x of [8.25,10.25]){put("toilet",x,6.1,.62,.7,"مرحاض","white");put("basin",x+.95,6.15,.58,.48,"مغسلة","white");put("floorDrain",x+.75,9.1,.16,.16,"مصرف أرضي","white")}
+  put("waterLine",7.9,6.45,3.8,0,"خط تغذية مياه","glass");put("waterLine",8.45,6.95,2.8,0,"تغذية الأدوات الصحية","glass");put("drainLine",8.55,9.55,3.1,0,"خط صرف رئيسي","stone");put("drainLine",9.15,9.25,2.3,0,"تجميع الصرف","stone");
   for(const [x,y] of [[2,2.5],[6,2.5],[10,2.5],[2.5,7.8],[6.5,7.8],[9,7.8],[11,7.8],[6,5.05]])put("downlight",x,y,.18,.18,"سبوت لايت","white");
   for(const [x,y] of [[1.2,4.2],[5.2,4.2],[9.2,4.2],[2.5,5.85],[6.5,5.85],[8.8,5.85],[10.8,5.85],[2.5,9.2]])put("switch",x,y,.12,.06,"مفتاح إنارة","white");
   for(const [x,y] of [[.2,1.2],[3.7,1.2],[.2,3.5],[3.7,3.5],[4.2,1.2],[7.7,1.2],[4.2,3.5],[7.7,3.5],[8.2,1.2],[11.7,1.2],[8.2,3.5],[11.7,3.5],[.2,6.2],[4.7,6.2],[.2,9.2],[4.7,9.2],[5.2,7],[7.7,9.2]])put("socket",x,y,.12,.06,"مأخذ كهربائي","white");
@@ -403,6 +404,7 @@ if(visibleLayers.has("dimensions")){
  const addDimLine=(points)=>{const geo=new THREE.BufferGeometry().setFromPoints(points);const line=new THREE.Line(geo,dimMat);scene.add(line)};
  const addDimLabel=(label,x,y,z)=>{const c=document.createElement("canvas");c.width=256;c.height=72;const g=c.getContext("2d");g.clearRect(0,0,256,72);g.fillStyle="#f2c66d";g.font="bold 42px Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(label,128,36);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.position.set(x,y,z);sprite.scale.set(Math.max(1.2,label.length*.22),.34,1);scene.add(sprite)};
  const y=.06,offset=.32;addDimLine([new THREE.Vector3(0,y,-offset),new THREE.Vector3(a.w,y,-offset)]);addDimLine([new THREE.Vector3(-offset,y,0),new THREE.Vector3(-offset,y,a.d)]);addDimLabel(a.w.toFixed(2)+" m",a.w/2,y+.05,-offset);addDimLabel(a.d.toFixed(2)+" m",-offset,y+.05,a.d/2);
+ items.filter(i=>i.type==="roomLabel").forEach(i=>addDimLabel(i.dimensions||"",i.x+i.w/2,.09,i.y+i.h/2));
 }
 const fixtureMetal=new THREE.MeshStandardMaterial({color:0xc5a56d,metalness:.78,roughness:.24});
 const diffuser=new THREE.MeshStandardMaterial({color:0xffe8bd,emissive:0xffd18a,emissiveIntensity:.45,roughness:.3});
