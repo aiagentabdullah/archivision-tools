@@ -19,6 +19,6 @@ assert.ok(app.includes('if(visibleLayers.has("dimensions")){')&&app.includes("ad
 assert.ok(app.includes("visibleLayers.delete(name)"),"Layer buttons must toggle visibility off");
 assert.ok(app.includes("else if(e.pointerType===\"touch\"||e.button===0)"),"Single-finger blank-canvas panning must be supported");
 for(const id of ["schedules","roomSchedule","openingSchedule","serviceSchedule","materialSchedule","refreshSchedules"])assert.ok(html.includes('id="'+id+'"'),"Missing architectural schedule UI: "+id);
-assert.ok(app.includes("function renderSchedules()")&&app.includes("const wallArea=perimeter*a.h"),"Material quantities must derive from actual project dimensions");
+assert.ok(app.includes("function renderSchedules()")&&app.includes("wallArea=perimeter*a.h"),"Material quantities must derive from actual project dimensions");
 assert.ok(app.includes("renderSchedules();"),"Schedules must refresh after plan changes");
 console.log("ArchiVision Tools smoke checks passed. DOM references: "+new Set(ids).size);
