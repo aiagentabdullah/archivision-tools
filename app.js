@@ -12,6 +12,7 @@ function applyDesignPalette(){
  Object.assign(colors,palette);
 }
 $("designStyle").addEventListener("change",()=>{applyDesignPalette();draw();if(view==="3d")render3d();setState("تم تطبيق الهوية اللونية للتصميم")});
+$("refreshSchedules")?.addEventListener("click",renderSchedules);
 document.querySelectorAll("[data-brief]").forEach(button=>button.addEventListener("click",()=>{$("brief").value=button.dataset.brief||"";$("brief").focus();setState("تم إدراج الأمر السريع. اضغط إنشاء تصميم لتنفيذه.")}));
 
 let items=[],tool="select",selected=null,zoom=1,panX=0,panY=0,activeLayer="architecture",visibleLayers=new Set(["architecture"]),touchPoints=new Map(),pinchState=null,history=[],future=[],view="2d",recognition=null,drag=null,wallPreview=null,threeCleanup=null,renderToken=0,roomState={w:10,d:12,h:3},importedGlbBuffer=null,importedGlbName="";
@@ -62,6 +63,40 @@ function draw(){
  ctx.restore()});
  if(wallPreview){const p=wallPreview;ctx.strokeStyle=wallPreview.type==="drainLine"?"#8b5b3e":wallPreview.type==="waterLine"?"#3189c7":"#d19d46";ctx.lineWidth=wallPreview.type==="wall"?5:3;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(ORIGIN+p.x*UNIT,ORIGIN+p.y*UNIT);ctx.lineTo(ORIGIN+p.endX*UNIT,ORIGIN+p.endY*UNIT);ctx.stroke();ctx.setLineDash([])}
  ctx.restore();
+ renderSchedules();
+}
+function scheduleTable(headers,rows){
+ if(!rows.length)return '<p class="empty-schedule">لا توجد عناصر مسجلة في هذه الفئة بعد.</p>';
+ return '<div class="table-scroll"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function renderSchedules(){
+ const a=room(),area=a.w*a.d,perimeter=2*(a.w+a.d),count=type=>items.filter(i=>i.type===type).length;
+ const fmt=n=>Number(n).toFixed(2),areaFmt=n=>Number(n).toFixed(1);
+ const doors=items.filter(i=>i.type==="door"),windows=items.filter(i=>i.type==="window");
+ const floorNames={wood:"باركيه / خشب هندسي",marble:"بلاط رخامي",concrete:"خرسانة مصقولة",tile:"بورسلان / بلاط"};
+ const wallNames={warm:"دهان أبيض دافئ",sand:"دهان رملي",cool:"دهان رمادي بارد",dark:"دهان فحمي"};
+ $("roomSchedule").innerHTML=scheduleTable(["البند","الأبعاد","القيمة"],[
+ ["المساحة الداخلية",fmt(a.w)+" × "+fmt(a.d)+" م",areaFmt(area)+" م²"],
+ ["ارتفاع السقف", "—",fmt(a.h)+" م"],
+ ["محيط الغلاف الخارجي","—",fmt(perimeter)+" م"],
+ ["عدد القواطع المضافة","—",count("wall")]
+ ]);
+ $("openingSchedule").innerHTML=scheduleTable(["الرمز","النوع","المقاس المدخل"],[
+ ...doors.map((i,n)=>["D"+(n+1),"باب",fmt(Math.max(i.w,i.h))+" م"]),
+ ...windows.map((i,n)=>["W"+(n+1),"نافذة",fmt(Math.max(i.w,i.h))+" م"])
+ ]);
+ const electrical=["ceilingLight","downlight","pendantLight","wallLight","hiddenStrip","switch","socket"];
+ const sanitary=["toilet","basin","sink","shower","bathtub","floorDrain","washer","waterHeater"];
+ const services=[...electrical.map(t=>[itemPresets[t]?.label||t,"كهرباء",count(t)]),...sanitary.map(t=>[itemPresets[t]?.label||t,"صحي",count(t)]),["خط تغذية مياه","مياه",count("waterLine")],["مسار صرف","صرف",count("drainLine")]].filter(r=>r[2]>0);
+ $("serviceSchedule").innerHTML=scheduleTable(["العنصر","النظام","العدد"],services);
+ const floorArea=area,wallArea=perimeter*a.h;
+ $("materialSchedule").innerHTML=scheduleTable(["المادة المقترحة","الاستخدام","كمية مرجعية"],[
+ [floorNames[$("floorMaterial").value]||"تشطيب أرضية","الأرضيات",areaFmt(floorArea)+" م² صافي"],
+ [wallNames[$("wallMaterial").value]||"دهان جدران","الجدران الخارجية",areaFmt(wallArea)+" م² قبل خصم الفتحات"],
+ ["بلوك / نظام جدار حسب العزل المطلوب","الغلاف الخارجي",fmt(perimeter)+" م طولي"],
+ ["ألمنيوم وزجاج مزدوج (مقترح)","النوافذ",windows.length+" وحدة"],
+ ["باب داخلي حسب الاستخدام (مقترح)","الأبواب",doors.length+" وحدة"]
+ ]);
 }
 function layerFor(i){if(i.type==="wall"||i.type==="door"||i.type==="window")return "architecture";if(i.type==="drainLine"||i.type==="waterLine"||["toilet","basin","sink","shower","bathtub","floorDrain","washer","waterHeater"].includes(i.type))return "plumbing";if(["ceilingLight","downlight","pendantLight","wallLight","hiddenStrip","switch","socket"].includes(i.type))return "electrical";if(["bed","sofa","table","chair","wardrobe","bookcase","desk","tv","kitchen","fridge","stove","plant"].includes(i.type))return "furniture";return "architecture"}
 function setLayer(name){
