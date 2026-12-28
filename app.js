@@ -451,5 +451,5 @@ if(pbrButton)pbrButton.onclick=async()=>{
 };
 
 try{const saved=JSON.parse(localStorage.getItem("archivision-v2")||"null");if(saved){$("brief").value=saved.brief||"";if(saved.room){roomState={w:Number(saved.room.w)||10,d:Number(saved.room.d)||12,h:Number(saved.room.h)||3};$("roomWidth").value=roomState.w;$("roomDepth").value=roomState.d;$("height").value=roomState.h}items=Array.isArray(saved.items)?saved.items:[];if(saved.visual){$("designStyle").value=saved.visual.style||"modern";$("floorMaterial").value=saved.visual.floor||"wood";$("wallMaterial").value=saved.visual.wall||"warm";$("lightTemperature").value=saved.visual.temperature||"neutral";$("lightIntensity").value=saved.visual.intensity||1.5;$("showCeiling").checked=!!saved.visual.ceiling}}}catch(e){console.warn("تعذر استعادة المشروع المحفوظ",e)}
-applyDesignPalette();draw();updateProps();$("fit").click();
+applyDesignPalette();setLayer("architecture");draw();updateProps();$("fit").click();
 })();
