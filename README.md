@@ -40,3 +40,14 @@ This is a concept visualization tool, not CAD/BIM, structural engineering, code-
 4. Expected site URL: https://aiagentabdullah.github.io/archivision-tools/
 
 The Pages deployment has not yet been confirmed from this session. After enabling the GitHub Actions source, check the **Actions** tab for the Pages deployment run.
+
+
+## Furniture, sanitary and lighting catalogue
+- Furniture presets include wardrobe, TV unit, refrigerator, cooker, bed, sofa, table and chair. Each item starts with a practical editable width, depth and height; position, rotation and material can be changed after selection.
+- Sanitary and utility objects include toilet, washbasin, kitchen sink, shower, bathtub, floor drain, washing machine and water heater.
+- Lighting objects include ceiling fixture, downlight, pendant, wall light and concealed LED strip. Their 3D representation uses local point-light approximations.
+- Conceptual water-supply and drainage routes can be drawn by dragging from a start point to an end point. Blue indicates water supply; brown dashed lines indicate drainage.
+- Text and browser speech input support common Arabic and English design terms, room counts, dimensions, furniture, sanitary fixtures and lighting. The local assistant applies recognized additions and simple resize/rotate commands, then displays rule-based suggestions.
+
+## Engineering boundaries
+Plumbing lines are diagrammatic only. The tool does not calculate pipe gradients, diameters, venting, hydraulic loads, hot-water demand, electrical circuits, lux levels, glare, emergency lighting, waterproofing or code compliance. Do not use its output for construction or permitting without qualified MEP/architectural review.
