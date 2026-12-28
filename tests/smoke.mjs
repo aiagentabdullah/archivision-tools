@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 const app=fs.readFileSync("app.js","utf8"),html=fs.readFileSync("index.html","utf8");
 const ids=[...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map(m=>m[1]);
 const missing=[...new Set(ids)].filter(id=>!html.includes('id="'+id+'"')&&!html.includes("id='"+id+"'"));
@@ -21,6 +22,31 @@ assert.ok(app.includes("else if(e.pointerType===\"touch\"||e.button===0)"),"Sing
 for(const id of ["schedules","roomSchedule","openingSchedule","serviceSchedule","materialSchedule","refreshSchedules"])assert.ok(html.includes('id="'+id+'"'),"Missing architectural schedule UI: "+id);
 assert.ok(app.includes("function renderSchedules()")&&app.includes("wallArea=perimeter*a.h"),"Material quantities must derive from actual project dimensions");
 assert.ok(app.includes("function parseRoomRows(text)")&&app.includes("parsedSpaceRows.map"),"Room-by-room dimensions from the brief must populate the room schedule");
+const parserMatch=app.match(/function parseRoomRows\\(text\\)\\{[\\s\\S]*?\\n\\}/);
+assert.ok(parserMatch,"Room dimension parser must be extractable for a behavior test");
+const parseRoomRows=vm.runInNewContext("("+parserMatch[0]+")");
+const samplePlan=`غرفة نوم 1
+3.67×4.08 (15.0 m²)
+غرفة نوم 2
+3.85×4.08 (15.7 m²)
+غرفة نوم 3
+3.67×4.08 (15.0 m²)
+ممر
+11.50×1.15 (13.2 m²)
+صالة ومدخل
+4.67×3.97 (18.6 m²)
+مطبخ
+2.85×3.97 (11.3 m²)
+حمام 1
+1.85×3.97 (7.4 m²)
+حمام 2
+1.68×3.97 (6.7 m²)`;
+const parsedRooms=parseRoomRows(samplePlan);
+assert.equal(parsedRooms.length,8,"The supplied eight-room example must parse all room rows");
+assert.equal(parsedRooms[0].name,"غرفة نوم 1");
+assert.equal(parsedRooms[0].area,15);
+assert.equal(parsedRooms[7].area,6.7);
+
 assert.ok(app.includes("const floorArea=listedArea>0?listedArea:area"),"Floor quantity must use listed room areas when supplied");
 assert.ok(app.includes("renderSchedules();"),"Schedules must refresh after plan changes");
 console.log("ArchiVision Tools smoke checks passed. DOM references: "+new Set(ids).size);
