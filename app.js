@@ -32,12 +32,12 @@ function draw(){
  if(visibleLayers.has("dimensions")){ctx.save();ctx.strokeStyle="#f2c66d";ctx.fillStyle="#f2c66d";ctx.lineWidth=1.5;ctx.font="bold 13px Arial";ctx.textAlign="center";const top=ORIGIN-48,left=ORIGIN-52;ctx.beginPath();ctx.moveTo(ORIGIN,top);ctx.lineTo(ORIGIN+rw,top);ctx.moveTo(ORIGIN,top-7);ctx.lineTo(ORIGIN,top+7);ctx.moveTo(ORIGIN+rw,top-7);ctx.lineTo(ORIGIN+rw,top+7);ctx.moveTo(left,ORIGIN);ctx.lineTo(left,ORIGIN+rd);ctx.moveTo(left-7,ORIGIN);ctx.lineTo(left+7,ORIGIN);ctx.moveTo(left-7,ORIGIN+rd);ctx.lineTo(left+7,ORIGIN+rd);ctx.stroke();ctx.fillText(a.w.toFixed(2)+" m",ORIGIN+rw/2,top-8);ctx.save();ctx.translate(left-10,ORIGIN+rd/2);ctx.rotate(-Math.PI/2);ctx.fillText(a.d.toFixed(2)+" m",0,0);ctx.restore();ctx.restore()}
  items.filter(i=>visibleLayers.has(layerFor(i))).forEach(i=>{const px=ORIGIN+i.x*UNIT,py=ORIGIN+i.y*UNIT,iw=i.w*UNIT,ih=i.h*UNIT;
  ctx.save();ctx.fillStyle=i.type==="wall"?colors.wall:(colors[i.type]||"#aaa");ctx.strokeStyle=i.id===selected?"#d19d46":"#34465a";ctx.lineWidth=i.id===selected?3:1.5;
- if(i.type==="wall"){ctx.lineWidth=Math.max(5,(i.thickness||.14)*UNIT);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke()}
+ if(i.type==="wall"){ctx.strokeStyle="#dce5ef";ctx.lineWidth=Math.max(5,(i.thickness||.14)*UNIT);ctx.lineCap="square";ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke();ctx.strokeStyle="#6d8195";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke()}
  else if(i.type==="drainLine"||i.type==="waterLine"){ctx.strokeStyle=i.type==="drainLine"?"#8b5b3e":"#3189c7";ctx.lineWidth=i.type==="drainLine"?4:3;ctx.setLineDash(i.type==="drainLine"?[7,4]:[]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke();ctx.setLineDash([])}
- else if(i.type==="door"){ctx.fillStyle="#f7f4ee";ctx.fillRect(px,py,iw,ih);ctx.strokeStyle="#9c7654";ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,Math.max(iw,ih),0,Math.PI/2);ctx.stroke();ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py);ctx.stroke()}
- else if(i.type==="window"){ctx.fillStyle="#b7e0e8";ctx.fillRect(px,py,iw,ih);ctx.strokeRect(px,py,iw,ih);ctx.beginPath();ctx.moveTo(px,py+ih/2);ctx.lineTo(px+iw,py+ih/2);ctx.stroke()}
+ else if(i.type==="door"){ctx.fillStyle="#05080d";ctx.fillRect(px-2,py-2,iw+4,ih+4);ctx.strokeStyle="#e5edf5";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,py+ih/2);ctx.lineTo(px,py+ih/2+iw*.92);ctx.stroke();ctx.beginPath();ctx.arc(px,py+ih/2,iw*.92,0,Math.PI/2);ctx.stroke()}
+ else if(i.type==="window"){ctx.fillStyle="#05080d";ctx.fillRect(px-2,py-2,iw+4,ih+4);ctx.strokeStyle="#9ed8e8";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,py+ih*.25);ctx.lineTo(px+iw,py+ih*.25);ctx.moveTo(px,py+ih*.75);ctx.lineTo(px+iw,py+ih*.75);ctx.stroke();ctx.strokeStyle="#e5edf5";ctx.lineWidth=.8;ctx.strokeRect(px,py,iw,ih)}
  else if(["toilet","basin","sink","shower","bathtub","floorDrain","washer","waterHeater"].includes(i.type)){
-  ctx.fillStyle=i.type==="floorDrain"?"#8c9aa6":"#e9e6df";ctx.fillRect(px,py,iw,ih);ctx.strokeRect(px,py,iw,ih);ctx.strokeStyle="#526477";
+  ctx.fillStyle="#05080d";ctx.fillRect(px,py,iw,ih);ctx.strokeStyle="#dce5ef";ctx.lineWidth=1.4;ctx.strokeRect(px,py,iw,ih);ctx.strokeStyle="#aab8c7";
   if(i.type==="toilet"){ctx.strokeRect(px+iw*.2,py+ih*.05,iw*.6,ih*.25);ctx.beginPath();ctx.ellipse(px+iw*.5,py+ih*.62,iw*.32,ih*.28,0,0,Math.PI*2);ctx.stroke()}
   else if(i.type==="basin"||i.type==="sink"){ctx.beginPath();ctx.ellipse(px+iw*.5,py+ih*.52,iw*.36,ih*.32,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(px+iw*.5,py+ih*.18,Math.min(iw,ih)*.06,0,Math.PI*2);ctx.stroke()}
   else if(i.type==="shower"||i.type==="bathtub"){ctx.beginPath();ctx.moveTo(px+iw*.15,py+ih*.15);ctx.lineTo(px+iw*.85,py+ih*.85);ctx.moveTo(px+iw*.85,py+ih*.15);ctx.lineTo(px+iw*.15,py+ih*.85);ctx.stroke()}
@@ -48,6 +48,15 @@ function draw(){
   ctx.strokeStyle="#b98c43";ctx.fillStyle="#f7d98f";ctx.lineWidth=2;
   if(i.type==="hiddenStrip"){ctx.fillRect(px,py+ih*.25,iw,Math.max(3,ih*.5));ctx.strokeRect(px,py+ih*.25,iw,Math.max(3,ih*.5))}
   else{ctx.beginPath();ctx.arc(px+iw/2,py+ih/2,Math.max(5,Math.min(iw,ih)*.38),0,Math.PI*2);ctx.fill();ctx.stroke();for(let n=0;n<8;n++){const a=n*Math.PI/4;ctx.beginPath();ctx.moveTo(px+iw/2+Math.cos(a)*Math.min(iw,ih)*.48,py+ih/2+Math.sin(a)*Math.min(iw,ih)*.48);ctx.lineTo(px+iw/2+Math.cos(a)*Math.min(iw,ih)*.68,py+ih/2+Math.sin(a)*Math.min(iw,ih)*.68);ctx.stroke()}}
+ }else if(["bed","sofa","table","chair","wardrobe","bookcase","desk","tv","kitchen","fridge","stove","plant"].includes(i.type)){
+  ctx.strokeStyle="#cbd8e5";ctx.lineWidth=1.35;ctx.strokeRect(px,py,iw,ih);
+  if(i.type==="bed"){ctx.beginPath();ctx.moveTo(px,py+ih*.22);ctx.lineTo(px+iw,py+ih*.22);ctx.stroke();ctx.strokeRect(px+iw*.08,py+ih*.05,iw*.36,ih*.13);ctx.strokeRect(px+iw*.56,py+ih*.05,iw*.36,ih*.13)}
+  else if(i.type==="sofa"){ctx.beginPath();ctx.moveTo(px+iw*.12,py+ih*.2);ctx.lineTo(px+iw*.88,py+ih*.2);ctx.moveTo(px+iw*.12,py+ih*.2);ctx.lineTo(px+iw*.12,py+ih*.88);ctx.moveTo(px+iw*.88,py+ih*.2);ctx.lineTo(px+iw*.88,py+ih*.88);ctx.stroke();for(let n=1;n<3;n++){ctx.beginPath();ctx.moveTo(px+iw*n/3,py+ih*.25);ctx.lineTo(px+iw*n/3,py+ih*.82);ctx.stroke()}}
+  else if(i.type==="table"){ctx.beginPath();ctx.ellipse(px+iw/2,py+ih/2,iw*.38,ih*.36,0,0,Math.PI*2);ctx.stroke()}
+  else if(i.type==="chair"){ctx.beginPath();ctx.moveTo(px+iw*.15,py+ih*.18);ctx.lineTo(px+iw*.85,py+ih*.18);ctx.moveTo(px+iw*.15,py+ih*.18);ctx.lineTo(px+iw*.15,py+ih*.85);ctx.moveTo(px+iw*.85,py+ih*.18);ctx.lineTo(px+iw*.85,py+ih*.85);ctx.stroke()}
+  else if(i.type==="plant"){ctx.beginPath();ctx.arc(px+iw/2,py+ih/2,Math.min(iw,ih)*.34,0,Math.PI*2);ctx.moveTo(px+iw/2,py+ih*.16);ctx.lineTo(px+iw/2,py+ih*.84);ctx.moveTo(px+iw*.2,py+ih*.35);ctx.lineTo(px+iw*.8,py+ih*.65);ctx.stroke()}
+  else{ctx.beginPath();ctx.moveTo(px+iw*.08,py+ih*.5);ctx.lineTo(px+iw*.92,py+ih*.5);ctx.stroke()}
+  ctx.fillStyle="#cbd8e5";ctx.font="10px Arial";ctx.textAlign="center";ctx.fillText(i.label||i.type,px+iw/2,py+ih+12)
  }else {ctx.fillRect(px,py,iw,ih);ctx.strokeRect(px,py,iw,ih);ctx.fillStyle="#27384a";ctx.font="11px Arial";ctx.textAlign="center";ctx.fillText(i.label||i.type,px+iw/2,py+ih/2+4)}
  if(i.id===selected){ctx.setLineDash([5,3]);ctx.strokeStyle="#c58b2b";ctx.strokeRect(px-4,py-4,iw+8,ih+8)}
  ctx.restore()});
