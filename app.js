@@ -84,7 +84,7 @@ function renderSchedules(){
  const wallNames={warm:"دهان أبيض دافئ",sand:"دهان رملي",cool:"دهان رمادي بارد",dark:"دهان فحمي"};
  const listedArea=parsedSpaceRows.reduce((sum,r)=>sum+r.area,0);
  const roomRows=parsedSpaceRows.length?parsedSpaceRows.map(r=>[r.name,fmt(r.w)+" × "+fmt(r.d)+" م",areaFmt(r.area)+" م²"]):[["المساحة الكلية",fmt(a.w)+" × "+fmt(a.d)+" م",areaFmt(area)+" م²"]];
- roomRows.push(["ارتفاع السقف","—",fmt(a.h)+" م"],["محيط الغلاف الخارجي","—",fmt(perimeter)+" م"],["القواطع المضافة","—",count("wall")+""]);
+ roomRows.push(["إجمالي المسطح الخارجي","—",areaFmt(area)+" م²"],["إجمالي مساحات الغرف الصافية","—",areaFmt(listedArea||area)+" م²"],["ارتفاع السقف","—",fmt(a.h)+" م"],["محيط الغلاف الخارجي","—",fmt(perimeter)+" م"],["طول القواطع الداخلية","—",fmt(items.filter(i=>i.type==="wall").reduce((n,i)=>n+Math.hypot(i.w,i.h),0))+" م"]);
  $("roomSchedule").innerHTML=scheduleTable(["الفراغ / البند","المقاس الصافي","المساحة / القيمة"],roomRows);
  $("openingSchedule").innerHTML=scheduleTable(["الرمز","النوع","المقاس المدخل"],[
  ...doors.map((i,n)=>["D"+(n+1),"باب",fmt(Math.max(i.w,i.h))+" م"]),
@@ -94,13 +94,16 @@ function renderSchedules(){
  const sanitary=["toilet","basin","sink","shower","bathtub","floorDrain","washer","waterHeater"];
  const services=[...electrical.map(t=>[itemPresets[t]?.label||t,"كهرباء",count(t)]),...sanitary.map(t=>[itemPresets[t]?.label||t,"صحي",count(t)]),["خط تغذية مياه","مياه",count("waterLine")],["مسار صرف","صرف",count("drainLine")]].filter(r=>r[2]>0);
  $("serviceSchedule").innerHTML=scheduleTable(["العنصر","النظام","العدد"],services);
- const floorArea=listedArea>0?listedArea:area,wallArea=perimeter*a.h;
+ const floorArea=listedArea>0?listedArea:area,wallArea=perimeter*a.h,partitionLength=items.filter(i=>i.type==="wall").reduce((n,i)=>n+Math.hypot(i.w,i.h),0);
  $("materialSchedule").innerHTML=scheduleTable(["المادة المقترحة","الاستخدام","كمية مرجعية"],[
- [floorNames[$("floorMaterial").value]||"تشطيب أرضية","الأرضيات",areaFmt(floorArea)+" م² صافي"],
- [wallNames[$("wallMaterial").value]||"دهان جدران","الجدران الخارجية",areaFmt(wallArea)+" م² قبل خصم الفتحات"],
- ["بلوك / نظام جدار حسب العزل المطلوب","الغلاف الخارجي",fmt(perimeter)+" م طولي"],
+ [floorNames[$("floorMaterial").value]||"تشطيب أرضية","الأرضيات الصافية",areaFmt(floorArea)+" م²"],
+ [wallNames[$("wallMaterial").value]||"دهان جدران","الجدران الخارجية قبل خصم الفتحات",areaFmt(wallArea)+" م²"],
+ ["بلوك معزول + لياسة ودهان (مقترح)","الجدران الخارجية",fmt(perimeter)+" م طولي"],
+ ["بلوك أسمنتي + لياسة ودهان (مقترح)","القواطع الداخلية",fmt(partitionLength)+" م طولي"],
+ ["دهان / تشطيب وجهي القواطع (تقديري)","وجها القواطع الداخلية",areaFmt(partitionLength*a.h*2)+" م² قبل خصم الفتحات"],
  ["ألمنيوم وزجاج مزدوج (مقترح)","النوافذ",windows.length+" وحدة"],
- ["باب داخلي حسب الاستخدام (مقترح)","الأبواب",doors.length+" وحدة"]
+ ["خشب داخلي / معدن خارجي حسب الموقع","الأبواب",doors.length+" وحدة"],
+ ["جبس بورد مقاوم للرطوبة حسب الفراغ","أسقف المناطق الرطبة (مقترح)","يحدد بعد اعتماد تفاصيل السقف"]
  ]);
 }
 function layerFor(i){if(i.type==="wall"||i.type==="door"||i.type==="window")return "architecture";if(i.type==="drainLine"||i.type==="waterLine"||["toilet","basin","sink","shower","bathtub","floorDrain","washer","waterHeater"].includes(i.type))return "plumbing";if(["ceilingLight","downlight","pendantLight","wallLight","hiddenStrip","switch","socket"].includes(i.type))return "electrical";if(["bed","sofa","table","chair","wardrobe","bookcase","desk","tv","kitchen","fridge","stove","plant"].includes(i.type))return "furniture";return "architecture"}
