@@ -43,11 +43,21 @@ The Pages deployment has not yet been confirmed from this session. After enablin
 
 
 ## Furniture, sanitary and lighting catalogue
-- Furniture presets include wardrobe, TV unit, refrigerator, cooker, bed, sofa, table and chair. Each item starts with a practical editable width, depth and height; position, rotation and material can be changed after selection.
+- Furniture presets include wardrobe, bookcase, TV unit, refrigerator, cooker, bed, sofa, table and chair. Each item starts with a practical editable width, depth and height; position, rotation and material can be changed after selection.
 - Sanitary and utility objects include toilet, washbasin, kitchen sink, shower, bathtub, floor drain, washing machine and water heater.
 - Lighting objects include ceiling fixture, downlight, pendant, wall light and concealed LED strip. Their 3D representation uses local point-light approximations.
 - Conceptual water-supply and drainage routes can be drawn by dragging from a start point to an end point. Blue indicates water supply; brown dashed lines indicate drainage.
-- Text and browser speech input support common Arabic and English design terms, room counts, dimensions, furniture, sanitary fixtures and lighting. The local assistant applies recognized additions and simple resize/rotate commands, then displays rule-based suggestions.
+- Text and browser speech input support common Arabic and English design terms, room counts, dimensions, furniture, sanitary fixtures, lighting and simple room types. It can create focused layouts for bedrooms, home offices, living rooms, kitchens and bathrooms, as well as apartment layouts. The local assistant applies recognized additions, style changes, and simple resize/rotate commands, then displays rule-based suggestions.
 
 ## Engineering boundaries
 Plumbing lines are diagrammatic only. The tool does not calculate pipe gradients, diameters, venting, hydraulic loads, hot-water demand, electrical circuits, lux levels, glare, emergency lighting, waterproofing or code compliance. Do not use its output for construction or permitting without qualified MEP/architectural review.
+
+
+## Examples of room-specific prompts
+- `غرفة نوم رئيسية 5 × 4 متر مع خزانة وسرير مزدوج` creates a bedroom-focused layout.
+- `مكتب منزلي 4 × 3 متر مع مكتب وكرسي ومكتبة` creates a home-office layout.
+- `حمام 3 × 2 متر مع مرحاض ومغسلة ودش ومصرف` creates a bathroom concept.
+- `مجلس 6 × 5 متر مع أريكة وطاولة وتلفاز` creates a living-room concept.
+- `مطبخ 4 × 3 متر مع حوض وموقد وثلاجة` creates a kitchen concept.
+
+The assistant uses local phrase and keyword rules. It does not understand arbitrary ideas with the general reasoning ability of a large language model, and ambiguous requests may need more precise wording.
