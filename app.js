@@ -161,7 +161,7 @@ $("projectFile").addEventListener("change",async event=>{
   if(![w,d,h].every(Number.isFinite)||w<2||w>40||d<2||d>40||h<2||h>8)throw new Error("أبعاد الغرفة خارج الحدود المسموحة");
   const next=data.items.map((item,index)=>{
    if(!item||!validTypes.has(item.type))throw new Error("نوع عنصر غير مدعوم في العنصر "+(index+1));
-   const values=["x","y","w","h"].map(key=>Number(item[key]));if(!values.every(Number.isFinite)||values[2]<=0||values[3]<0)throw new Error("إحداثيات أو أبعاد غير صالحة في العنصر "+(index+1));
+   const values=["x","y","w","h"].map(key=>Number(item[key]));if(!values.every(Number.isFinite)||values[2]<0||values[3]<0||(item.type==="wall"?(values[2]===0&&values[3]===0):(values[2]===0||values[3]===0)))throw new Error("إحداثيات أو أبعاد غير صالحة في العنصر "+(index+1));
    const [x,y,iw,ih]=values;return{...item,id:String(item.id||"import-"+index),x:Math.max(0,Math.min(w-iw,x)),y:Math.max(0,Math.min(d-ih,y)),w:Math.min(w,iw),h:Math.min(d,ih),material:["oak","stone","fabric","glass","dark","white"].includes(item.material)?item.material:"oak"};
   });
   snapshot();roomState={w,d,h};items=next;selected=null;$("brief").value=String(data.brief||"");$("roomWidth").value=w;$("roomDepth").value=d;$("height").value=h;
