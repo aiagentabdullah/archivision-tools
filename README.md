@@ -42,6 +42,11 @@ This is a concept visualization tool, not CAD/BIM, structural engineering, code-
 The Pages deployment has not yet been confirmed from this session. After enabling the GitHub Actions source, check the **Actions** tab for the Pages deployment run.
 
 
+## Architectural schedules
+- A live schedule section below the drawing reports the actual room envelope dimensions, ceiling height, perimeter, placed door/window widths, and counts of electrical/sanitary objects and water/drain routes.
+- Suggested floor and wall finishes are tied to the active visual selections. Reference quantities are calculated from the current room dimensions; wall finish area is gross perimeter × ceiling height before deducting openings.
+- These are concept-level material suggestions and reference quantities, not supplier take-offs, room-by-room finish schedules, or construction specifications. No room subdivisions or hidden dimensions are invented.
+
 ## Furniture, sanitary and lighting catalogue
 - Furniture presets include wardrobe, bookcase, TV unit, refrigerator, cooker, bed, sofa, table and chair. Each item starts with a practical editable width, depth and height; position, rotation and material can be changed after selection.
 - Sanitary and utility objects include toilet, washbasin, kitchen sink, shower, bathtub, floor drain, washing machine and water heater.
