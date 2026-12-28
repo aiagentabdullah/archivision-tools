@@ -12,4 +12,8 @@ for(const type of ["wardrobe","bookcase","desk","tv","fridge","stove","toilet","
 assert.ok(app.includes('(["wall","drainLine","waterLine"].includes(item.type)?(values[2]===0&&values[3]===0)'),"JSON import must accept axis-aligned walls and pipe routes with one zero dimension");
 assert.ok(app.includes('rotation:((Number(item.rotation)||0)%360+360)%360'),"Imported object rotation must be normalized");
 assert.ok(app.includes('height:Math.max(.02,Math.min(3,Number(item.height)||itemPresets[item.type].height))'),"Imported object height must be validated");
+assert.ok(app.includes("canvas.addEventListener(\"wheel\""),"Wheel zoom must be supported");
+assert.ok(app.includes("function fitPlan()")&&app.includes("canvas.width/2-(ORIGIN+a.w*UNIT/2)*zoom"),"Fit view must center the plan");
+assert.ok(app.includes("visibleLayers.delete(name)"),"Layer buttons must toggle visibility off");
+assert.ok(app.includes("else if(e.pointerType===\"touch\"||e.button===0)"),"Single-finger blank-canvas panning must be supported");
 console.log("ArchiVision Tools smoke checks passed. DOM references: "+new Set(ids).size);
