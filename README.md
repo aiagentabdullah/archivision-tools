@@ -1,6 +1,6 @@
 # ArchiVision AI
 
-An Arabic-first, responsive architectural concept editor inside AI Company HQ.
+An Arabic-first, responsive standalone architectural concept editor, extracted from the ArchiVision module in AI Company HQ.
 
 ## Current capabilities
 - Arabic design brief parser that distinguishes explicit room dimensions (for example 10 × 12 m) from area values (for example 120 m²), with a local rule-based editable concept layout. This is not a connected generative AI model.
@@ -26,7 +26,7 @@ This is a concept visualization tool, not CAD/BIM, structural engineering, code-
 
 
 ## Quick commands and project exchange
-- Quick brief chips fill the Arabic design prompt with editable starter briefs for a 120 m² apartment, a 5 × 4 m bedroom, and a 4 × 3 m home office.
+- Quick brief chips fill the Arabic design prompt with editable starter briefs for a 120 m² apartment, a compact 5 × 4 m small-apartment brief, and a 100 m² two-bedroom apartment.
 - Import a previously exported JSON project from the utility toolbar. Imports are limited to 5 MB, validate room dimensions and supported item types, and reject malformed projects before replacing the current design.
 - Keyboard shortcuts: Ctrl/Cmd + Z (undo), Ctrl/Cmd + Y (redo), Ctrl/Cmd + S (save locally), Delete/Backspace (delete selected item), Escape (clear selection/drawing state).
 - 3D render requests use a generation token to avoid stale asynchronous renders replacing a newer scene.
