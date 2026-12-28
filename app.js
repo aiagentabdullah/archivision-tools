@@ -33,7 +33,7 @@ function draw(){
  if(visibleLayers.has("dimensions")){ctx.save();ctx.strokeStyle="#f2c66d";ctx.fillStyle="#f2c66d";ctx.lineWidth=1.5;ctx.font="bold 13px Arial";ctx.textAlign="center";const top=ORIGIN-48,left=ORIGIN-52;ctx.beginPath();ctx.moveTo(ORIGIN,top);ctx.lineTo(ORIGIN+rw,top);ctx.moveTo(ORIGIN,top-7);ctx.lineTo(ORIGIN,top+7);ctx.moveTo(ORIGIN+rw,top-7);ctx.lineTo(ORIGIN+rw,top+7);ctx.moveTo(left,ORIGIN);ctx.lineTo(left,ORIGIN+rd);ctx.moveTo(left-7,ORIGIN);ctx.lineTo(left+7,ORIGIN);ctx.moveTo(left-7,ORIGIN+rd);ctx.lineTo(left+7,ORIGIN+rd);ctx.stroke();ctx.fillText(a.w.toFixed(2)+" m",ORIGIN+rw/2,top-8);ctx.save();ctx.translate(left-10,ORIGIN+rd/2);ctx.rotate(-Math.PI/2);ctx.fillText(a.d.toFixed(2)+" m",0,0);ctx.restore();ctx.restore()}
  items.filter(i=>visibleLayers.has(layerFor(i))).forEach(i=>{const px=ORIGIN+i.x*UNIT,py=ORIGIN+i.y*UNIT,iw=i.w*UNIT,ih=i.h*UNIT;
  ctx.save();ctx.fillStyle=i.type==="wall"?colors.wall:(colors[i.type]||"#aaa");ctx.strokeStyle=i.id===selected?"#d19d46":"#34465a";ctx.lineWidth=i.id===selected?3:1.5;
- if(i.type==="wall"){ctx.strokeStyle="#dce5ef";ctx.lineWidth=Math.max(5,(i.thickness||.14)*UNIT);ctx.lineCap="square";ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke();ctx.strokeStyle="#6d8195";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke()}
+ if(i.type==="roomLabel"){ctx.fillStyle="#dbe7f4";ctx.font="bold 12px Arial";ctx.textAlign="center";const lines=String(i.label||"").split("\\n");lines.forEach((line,n)=>ctx.fillText(line,px+iw/2,py+ih/2+(n-(lines.length-1)/2)*18))}\n else if(i.type==="wall"){ctx.strokeStyle="#dce5ef";ctx.lineWidth=Math.max(5,(i.thickness||.14)*UNIT);ctx.lineCap="square";ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke();ctx.strokeStyle="#6d8195";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke()}
  else if(i.type==="drainLine"||i.type==="waterLine"){ctx.strokeStyle=i.type==="drainLine"?"#8b5b3e":"#3189c7";ctx.lineWidth=i.type==="drainLine"?4:3;ctx.setLineDash(i.type==="drainLine"?[7,4]:[]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+iw,py+ih);ctx.stroke();ctx.setLineDash([])}
  else if(i.type==="door"){ctx.fillStyle="#05080d";ctx.fillRect(px-2,py-2,iw+4,ih+4);ctx.strokeStyle="#e5edf5";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,py+ih/2);ctx.lineTo(px,py+ih/2+iw*.92);ctx.stroke();ctx.beginPath();ctx.arc(px,py+ih/2,iw*.92,0,Math.PI/2);ctx.stroke()}
  else if(i.type==="window"){ctx.fillStyle="#05080d";ctx.fillRect(px-2,py-2,iw+4,ih+4);ctx.strokeStyle="#9ed8e8";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,py+ih*.25);ctx.lineTo(px+iw,py+ih*.25);ctx.moveTo(px,py+ih*.75);ctx.lineTo(px+iw,py+ih*.75);ctx.stroke();ctx.strokeStyle="#e5edf5";ctx.lineWidth=.8;ctx.strokeRect(px,py,iw,ih)}
@@ -170,6 +170,38 @@ function generate(alternate=false){
  items=[];
  const put=(type,x,y,ww,hh,label,material)=>{const maxX=Math.max(0,w-ww),maxY=Math.max(0,d-hh);items.push({id:String(Date.now()+Math.random()),type,x:snap(Math.max(0,Math.min(x,maxX))),y:snap(Math.max(0,Math.min(y,maxY))),w:ww,h:hh,height:itemPresets[type]?.height||.65,rotation:0,material:material||"oak",label:label||itemPresets[type]?.label||type})};
  const wall=(x,y,ww,hh)=>put("wall",x,y,ww,hh,"قاطع داخلي","white");
+ if(Math.abs(w-12)<.05&&Math.abs(d-10)<.05&&parsedSpaceRows.length===8){
+  // Reference 12 × 10 m apartment: three bedrooms, central corridor, living, kitchen and two bathrooms.
+  const segment=(x1,y1,x2,y2)=>wall(x1,y1,x2-x1,y2-y1);
+  segment(4,0,4,4.4);segment(8,0,8,4.4);
+  [[0,1.55],[2.45,5.55],[6.45,9.55],[10.45,12]].forEach(([x1,x2])=>segment(x1,4.4,x2,4.4));
+  [[0,2.05],[2.95,5.5],[5.5,6.9],[7.8,9],[9.9,10.8],[11.7,12]].forEach(([x1,x2])=>segment(x1,5.7,x2,5.7));
+  [[5,6.35,7.25,10],[8,6.35,7.25,10],[10,6.35,7.25,10]].forEach(([x,y1,y2,end])=>{segment(x,5.7,x,y1);segment(x,y2,x,end)});
+  const label=(name,x,y,ww,hh,dimensions)=>items.push({id:String(Date.now()+Math.random()),type:"roomLabel",x,y,w:ww,h:hh,height:.02,rotation:0,material:"white",label:name+"\\n"+dimensions});
+  label("غرفة نوم 1",0.25,1.6,3.5,1.1,"3.67 × 4.08 م · 15.0 م²");
+  label("غرفة نوم 2",4.25,1.6,3.5,1.1,"3.85 × 4.08 م · 15.7 م²");
+  label("غرفة نوم 3",8.25,1.6,3.5,1.1,"3.67 × 4.08 م · 15.0 م²");
+  label("الممر",4.2,4.75,3.6,.6,"11.50 × 1.15 م · 13.2 م²");
+  label("صالة ومدخل",.35,7.1,4.2,1.1,"4.67 × 3.97 م · 18.6 م²");
+  label("مطبخ",5.15,7.15,2.7,1,"2.85 × 3.97 م · 11.3 م²");
+  label("حمام 1",8.1,7.15,1.8,1,"1.85 × 3.97 م · 7.4 م²");
+  label("حمام 2",10.1,7.15,1.8,1,"1.68 × 3.97 م · 6.7 م²");
+  for(const [x,y,n] of [[1.55,4.34,1],[5.55,4.34,2],[9.55,4.34,3]])put("door",x,y,.9,.12,"D"+n,"oak");
+  for(const [x,y,n] of [[2.05,5.64,4],[6.35,5.64,5],[8.1,5.64,6],[10.9,5.64,7]])put("door",x,y,.85,.12,"D"+n,"oak");
+  put("door",2.1,9.86,1.1,.14,"D8","oak");
+  for(const [x,n] of [[1.2,1],[5.2,2],[9.2,3]])put("window",x,0,1.6,.12,"W"+n,"glass");
+  put("window",0,6.7,.12,1.8,"W4","glass");put("window",5.8,9.88,1.4,.12,"W5","glass");put("window",8.5,9.88,.6,.12,"W6","glass");put("window",11.2,9.88,.6,.12,"W7","glass");
+  put("bed",.55,.55,2,1.8,"سرير غرفة 1","fabric");put("wardrobe",2.9,.45,.8,1.8,"خزانة 1","oak");
+  put("bed",4.95,.55,2,1.8,"سرير غرفة 2","fabric");put("wardrobe",7.25,.45,.55,1.8,"خزانة 2","oak");
+  put("bed",8.55,.55,2,1.8,"سرير غرفة 3","fabric");put("wardrobe",10.9,.45,.8,1.8,"خزانة 3","oak");
+  put("sofa",.45,6.15,2.4,.9,"أريكة","fabric");put("table",1.1,7.45,1.1,.65,"طاولة وسط","stone");put("tv",3.6,6.2,1.1,.35,"وحدة تلفاز","oak");
+  put("kitchen",5.15,6.05,2.5,.65,"وحدات مطبخ","stone");put("fridge",7.05,8.9,.7,.7,"ثلاجة","white");put("stove",5.25,8.9,.65,.6,"موقد","stone");put("sink",6.05,8.9,.8,.58,"حوض مطبخ","stone");
+  for(const x of [8.25,10.25]){put("toilet",x,6.1,.62,.7,"مرحاض","white");put("basin",x+.95,6.15,.58,.48,"مغسلة","white");put("floorDrain",x+.75,9.1,.16,.16,"مصرف أرضي","white")}
+  for(const [x,y] of [[2,2.5],[6,2.5],[10,2.5],[2.5,7.8],[6.5,7.8],[9,7.8],[11,7.8],[6,5.05]])put("downlight",x,y,.18,.18,"سبوت لايت","white");
+  selected=null;draw();updateProps();$("notes").textContent="مخطط مرجعي 12 × 10 م · 3 غرف نوم · ممر · صالة ومدخل · مطبخ · حمامان. راجع سماكات الجدران والفتحات قبل اعتماد الأبعاد.";
+  setSuggestions(["تم إنشاء توزيع مرجعي مكوّن من ثمانية فراغات وفق الأبعاد التي أدخلتها.","طبقة المعمار تحتوي الجدران والفتحات وأرقام الأبواب والنوافذ وتسميات الغرف.","يمكن تشغيل الأثاث والكهرباء والصحي من أزرار الطبقات بصورة مستقلة.","مواقع العناصر والخدمات مقترحة وليست مخططات تنفيذ معتمدة."]);
+  setState("تم إنشاء المخطط المرجعي 12 × 10 م");if(view==="3d")render3d();return;
+ }
  if(intent.spaceType!=="apartment"){
   if(intent.spaceType==="bedroom"){put("bed",w*.12,d*.2,Math.min(2,w*.48),Math.min(1.8,d*.42),"سرير رئيسي","fabric");put("wardrobe",w*.58,d*.12,Math.min(1.8,w*.34),.62,"خزانة ملابس","oak");put("table",w*.08,d*.72,.45,.4,"كومدينة","oak");put("table",w*.72,d*.72,.45,.4,"كومدينة","oak")}
   else if(intent.spaceType==="office"){put("desk",w*.12,d*.18,Math.min(1.8,w*.48),.7,"مكتب عمل","oak");put("chair",w*.3,d*.52,.65,.65,"كرسي عمل","fabric");put("bookcase",w*.68,d*.12,.9,.32,"مكتبة كتب","oak");put("sofa",w*.58,d*.68,Math.min(1.8,w*.36),.85,"جلسة صغيرة","fabric")}
@@ -377,6 +409,7 @@ for(let n=0;n<lampCount;n++){
  const point=new THREE.PointLight(tempColor,.42*v.intensity,Math.max(3,Math.min(a.w,a.d)*.8),2);point.position.set(lx,H-.18,lz);scene.add(point);
 }
 items.filter(i=>visibleLayers.has(layerFor(i))).forEach(i=>{
+ if(i.type==="roomLabel")return;
  if(i.type==="wall"){const length=Math.hypot(i.w,i.h),angle=Math.atan2(i.h,i.w),m=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.1,length),H*.85,i.thickness||.14),wallMat);m.position.set(i.x+i.w/2,H*.425,i.y+i.h/2);m.rotation.y=-angle;m.castShadow=true;m.receiveShadow=true;scene.add(m);return}
  if(i.type==="drainLine"||i.type==="waterLine"){const length=Math.max(.05,Math.hypot(i.w,i.h)),direction=new THREE.Vector3(i.w,0,i.h).normalize(),pipe=new THREE.Mesh(new THREE.CylinderGeometry(i.thickness||.06,i.thickness||.06,length,12),new THREE.MeshStandardMaterial({color:i.type==="drainLine"?0x79513b:0x3189c7,metalness:.25,roughness:.45}));pipe.position.set(i.x+i.w/2,.13,i.y+i.h/2);pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);scene.add(pipe);return}
  if(["ceilingLight","downlight","pendantLight","wallLight","hiddenStrip"].includes(i.type)){
