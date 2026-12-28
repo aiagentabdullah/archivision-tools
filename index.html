@@ -57,6 +57,16 @@
 <section class="editor"><nav><button data-view="2d" class="active">مخطط 2D</button><button data-view="3d">منظور 3D</button><span id="state">جاهز</span></nav>
 <div class="layer-bar" aria-label="طبقات المخطط"><strong>طبقات المخطط</strong><button type="button" data-layer="architecture" class="active">1 · الأصلي</button><button type="button" data-layer="dimensions">2 · القياسات</button><button type="button" data-layer="furniture">3 · الأثاث</button><button type="button" data-layer="electrical">4 · الكهرباء</button><button type="button" data-layer="plumbing">5 · الصرف والمواسير</button></div><div class="viewport-tools"><button id="zoomIn" type="button">＋ تقريب</button><button id="zoomOut" type="button">－ إبعاد</button><button id="fitViewport" type="button">ملاءمة</button><small>الجوال: إصبعان للتقريب والتحريك · اسحب العنصر لتحريكه أو اسحب مساحة فارغة لتحريك المخطط</small></div><div id="plan"><canvas id="canvas" width="1200" height="850"></canvas></div><div id="stage" class="hidden"></div><footer id="notes">ابدأ بوصف المساحة أو أضف العناصر يدوياً.</footer></section>
 </div>
+<section class="schedules" id="schedules" aria-live="polite">
+<div class="schedule-heading"><div><h2>جداول الحصر والمواصفات</h2><p>تُحدّث تلقائياً من أبعاد المشروع والعناصر الموضوعة في المخطط.</p></div><button id="refreshSchedules" type="button">تحديث الجداول</button></div>
+<div class="schedule-grid">
+<article class="schedule-card"><h3>بيانات المساحة</h3><div id="roomSchedule"></div></article>
+<article class="schedule-card"><h3>الأبواب والنوافذ</h3><div id="openingSchedule"></div></article>
+<article class="schedule-card"><h3>حصر الكهرباء والصحي</h3><div id="serviceSchedule"></div></article>
+<article class="schedule-card"><h3>اقتراح المواد والتشطيبات</h3><p class="schedule-note">اقتراحات أولية قابلة للتعديل وليست مواصفات شراء أو اعتماد تنفيذ.</p><div id="materialSchedule"></div></article>
+</div>
+<p class="schedule-disclaimer">الكميات التقديرية لا تشمل الهالك أو تفاصيل الفتحات أو طبقات التأسيس إلا إذا ذُكرت صراحة. تُراجع المواصفات والكميات النهائية مع المهندس والمورد.</p>
+</section>
 <section class="lower"><article><h3>الخامات والإضاءة</h3><p>اختر خامة من خصائص العنصر. إضاءة 3D الحالية إضاءة عرض تقريبية وليست محاكاة ضوئية هندسية.</p><div class="swatches"><i></i><i></i><i></i><i></i><i></i></div></article>
 <article><h3>ملاحظة هندسية</h3><p>هذه أداة تصور مفاهيمي. لا تمثل مخطط CAD/BIM أو مخططاً إنشائياً معتمداً، ويجب مراجعة الأبعاد والاشتراطات مع مختص مرخص قبل التنفيذ.</p></article></section>
 </main>
