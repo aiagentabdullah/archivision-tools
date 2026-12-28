@@ -132,9 +132,9 @@ function generate(alternate=false){
  const windowCount=Math.max(1,Math.min(3,Math.floor(w/4)));
  for(let n=0;n<windowCount;n++)put("window",(w/windowCount)*(n+.5)-.55,.02,1.1,.12,"نافذة","glass");
  put("plant",flip ? .2 : w-.72,d-.72,.5,.5,"نبات داخلي","fabric");
- const addFree=(type,label,material)=>{const p=freeSpot(type,zoneD);const preset=itemPresets[type];items.push({id:String(Date.now()+Math.random()),type,x:p.x,y:p.y,w:preset.size[0],h:preset.size[1],height:preset.height,rotation:0,material:material||"oak",label:label||preset.label})};
- for(let n=0;n<bedrooms;n++)addFree("wardrobe","خزانة غرفة "+(n+1),"oak");
- if(intent.kitchen||/مطبخ|kitchen/i.test(brief)){addFree("fridge","ثلاجة","white");addFree("stove","موقد","stone");addFree("sink","حوض مطبخ","stone")}
+ const addFree=(type,label,material,zoneStart=zoneD)=>{const p=freeSpot(type,zoneStart);const preset=itemPresets[type];items.push({id:String(Date.now()+Math.random()),type,x:p.x,y:p.y,w:preset.size[0],h:preset.size[1],height:preset.height,rotation:0,material:material||"oak",label:label||preset.label})};
+ for(let n=0;n<bedrooms;n++)addFree("wardrobe","خزانة غرفة "+(n+1),"oak",0);
+ if(intent.kitchen||/مطبخ|kitchen/i.test(brief)){addFree("fridge","ثلاجة","white");addFree("stove","موقد","stone");addFree("sink","حوض مطبخ","stone")}else if(intent.office){addFree("tv","وحدة تخزين/عرض","oak")}
  if(intent.bathrooms){for(let n=0;n<intent.bathrooms;n++){addFree("toilet","مرحاض "+(n+1),"white");addFree("basin","مغسلة "+(n+1),"white");if(/دش|شاور|shower/i.test(brief))addFree("shower","دش "+(n+1),"white");else addFree("floorDrain","مصرف أرضي "+(n+1),"white");if(/بانيو|bathtub/i.test(brief))addFree("bathtub","بانيو "+(n+1),"white")}}
  if(intent.lighting||/إضاءة|إنارة|lighting/i.test(brief)){const count=Math.max(2,Math.min(8,Math.floor(w*d/18)));for(let n=0;n<count;n++){const x=(n%Math.max(1,Math.ceil(Math.sqrt(count))))*Math.max(.7,w/Math.ceil(Math.sqrt(count)))+.3,y=Math.floor(n/Math.max(1,Math.ceil(Math.sqrt(count))))*Math.max(.7,d/Math.ceil(Math.sqrt(count)))+.3;addFree("downlight","سبوت لايت","white");}if(/ثريا|معلقة|pendant/i.test(brief))addFree("pendantLight","إنارة معلقة","white");if(/مخفي|شريط|cove/i.test(brief))addFree("hiddenStrip","شريط إنارة مخفي","white")}
  selected=null;draw();updateProps();
@@ -168,7 +168,7 @@ function exportOBJ(){
    else box("Partition_"+n,mat,Math.max(0,i.x-.06),0,i.y,.12,H*.82,Math.max(.08,i.h));
    return;
   }
-  const height=i.type==="bed"?.42:i.type==="sofa"?.68:i.type==="kitchen"?.9:i.type==="plant"?.55:i.type==="door"?H*.8:i.type==="window"?1.05:i.type==="chair"?.48:.72;
+  const height=Number(i.height)||(i.type==="bed"?.42:i.type==="sofa"?.68:i.type==="kitchen"?.9:i.type==="plant"?.55:i.type==="door"?H*.8:i.type==="window"?1.05:i.type==="chair"?.48:.72);
   box((i.label||i.type).replace(/\s+/g,"_")+"_"+n,mat,i.x,0,i.y,i.w,height,i.h);
  });
  const mtl=["newmtl oak","Kd .48 .31 .18","Pr .72","", "newmtl stone","Kd .72 .69 .62","Pr .6","", "newmtl fabric","Kd .72 .66 .57","Pr .95","", "newmtl glass","Kd .35 .68 .78","d .55","Pr .15","", "newmtl white","Kd .88 .86 .81","Pr .8","", "newmtl green","Kd .25 .43 .29","Pr .9",""].join("\n");
@@ -184,14 +184,14 @@ $("projectFile").addEventListener("change",async event=>{
  const file=event.target.files?.[0];if(!file)return;
  if(file.size>5*1024*1024){setState("ملف المشروع أكبر من 5 ميجابايت");event.target.value="";return}
  try{
-  const data=JSON.parse(await file.text()),validTypes=new Set(["wall","door","window","sofa","bed","table","chair","kitchen","plant"]);
+  const data=JSON.parse(await file.text()),validTypes=new Set(Object.keys(itemPresets));
   if(!data||!data.room||!Array.isArray(data.items)||data.items.length>500)throw new Error("بنية ملف المشروع غير صالحة");
   const w=Number(data.room.w),d=Number(data.room.d),h=Number(data.room.h);
   if(![w,d,h].every(Number.isFinite)||w<2||w>40||d<2||d>40||h<2||h>8)throw new Error("أبعاد الغرفة خارج الحدود المسموحة");
   const next=data.items.map((item,index)=>{
    if(!item||!validTypes.has(item.type))throw new Error("نوع عنصر غير مدعوم في العنصر "+(index+1));
    const values=["x","y","w","h"].map(key=>Number(item[key]));if(!values.every(Number.isFinite)||values[2]<0||values[3]<0||(item.type==="wall"?(values[2]===0&&values[3]===0):(values[2]===0||values[3]===0)))throw new Error("إحداثيات أو أبعاد غير صالحة في العنصر "+(index+1));
-   const [x,y,iw,ih]=values;return{...item,id:String(item.id||"import-"+index),x:Math.max(0,Math.min(w-iw,x)),y:Math.max(0,Math.min(d-ih,y)),w:Math.min(w,iw),h:Math.min(d,ih),material:["oak","stone","fabric","glass","dark","white"].includes(item.material)?item.material:"oak"};
+   const [x,y,iw,ih]=values;return{...item,id:String(item.id||"import-"+index),x:Math.max(0,Math.min(w-iw,x)),y:Math.max(0,Math.min(d-ih,y)),w:Math.min(w,iw),h:Math.min(d,ih),height:Math.max(.02,Math.min(3,Number(item.height)||itemPresets[item.type].height)),rotation:((Number(item.rotation)||0)%360+360)%360,material:["oak","stone","fabric","glass","dark","white"].includes(item.material)?item.material:"oak"};
   });
   snapshot();roomState={w,d,h};items=next;selected=null;$("brief").value=String(data.brief||"");$("roomWidth").value=w;$("roomDepth").value=d;$("height").value=h;
   if(data.visual){$("designStyle").value=["modern","luxury","minimal","warm"].includes(data.visual.style)?data.visual.style:"modern";$("floorMaterial").value=["wood","marble","concrete","tile"].includes(data.visual.floor)?data.visual.floor:"wood";$("wallMaterial").value=["warm","sand","cool","dark"].includes(data.visual.wall)?data.visual.wall:"warm";$("lightTemperature").value=["warm","neutral","cool"].includes(data.visual.temperature)?data.visual.temperature:"neutral";$("lightIntensity").value=Math.max(.5,Math.min(3,Number(data.visual.intensity)||1.5));$("showCeiling").checked=!!data.visual.ceiling}
