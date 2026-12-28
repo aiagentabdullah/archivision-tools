@@ -52,3 +52,13 @@ These are editable concept defaults, not manufacturer specifications. Check actu
 
 ## Plumbing route drawing
 Choose **مسار صرف** or **خط تغذية**, then drag a line in the 2D plan. The route appears as a brown dashed drain line or a blue water-supply line. This is a diagrammatic placeholder only, not a hydraulic design.
+
+## Room-specific design prompts
+- Bedroom: `غرفة نوم رئيسية 5 × 4 متر مع خزانة وسرير مزدوج`.
+- Home office: `مكتب منزلي 4 × 3 متر مع مكتب وكرسي ومكتبة`.
+- Bathroom: `حمام 3 × 2 متر مع مرحاض ومغسلة ودش ومصرف`.
+- Living room: `مجلس 6 × 5 متر مع أريكة وطاولة وتلفاز`.
+- Kitchen: `مطبخ 4 × 3 متر مع حوض وموقد وثلاجة`.
+- Modify an existing plan: `أضف مرحاض ومغسلة`، `دوّر السرير`، `كبر الأريكة إلى 2.8 × 1 متر`، `خل التصميم فاخر`.
+
+The local interpreter is rule-based. For best results, state the room type, dimensions, number of rooms, key furniture and style. Speech recognition availability and processing depend on the browser.
