@@ -362,6 +362,13 @@ items.forEach(i=>{
   const leaf=new THREE.MeshStandardMaterial({color:0x4e805c,roughness:.92,side:THREE.DoubleSide});
   detail(new THREE.CylinderGeometry(.16,.22,.34,18),pot,i.x+i.w/2,.17,i.y+i.h/2);
   for(let n=0;n<7;n++){const angle=n*Math.PI*2/7;const leafMesh=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),leaf);leafMesh.scale.set(.7,2.3,.55);leafMesh.position.set(i.x+i.w/2+Math.cos(angle)*.13,.58+(n%3)*.08,i.y+i.h/2+Math.sin(angle)*.13);leafMesh.rotation.z=Math.cos(angle)*.48;leafMesh.rotation.x=Math.sin(angle)*.4;leafMesh.castShadow=true;scene.add(leafMesh)}
+ }else if(i.type==="chair"){
+  const seatMat=new THREE.MeshStandardMaterial({...materialSurface(THREE,"fabric",pbr),color:0xffffff,roughness:.95}),woodMat=new THREE.MeshStandardMaterial({color:palette.wood,roughness:.65});
+  detail(new THREE.BoxGeometry(i.w*.88,.12,i.h*.82),seatMat,i.x+i.w/2,.48,i.y+i.h*.52);detail(new THREE.BoxGeometry(i.w*.86,.62,.09),seatMat,i.x+i.w/2,.82,i.y+i.h*.92);
+  for(const dx of [.12,i.w-.12])for(const dz of [.12,i.h-.12])detail(new THREE.BoxGeometry(.055,.45,.055),woodMat,i.x+dx,.225,i.y+dz);
+ }else if(i.type==="bookcase"){
+  const shelfMat=new THREE.MeshStandardMaterial({color:palette.wood,roughness:.68});for(let n=0;n<4;n++)detail(new THREE.BoxGeometry(i.w*.94,.045,i.h*.9),shelfMat,i.x+i.w/2,.25+n*.42,i.y+i.h/2);
+  detail(new THREE.BoxGeometry(.05,height,.05),shelfMat,i.x+.04,height/2,i.y+i.h/2);detail(new THREE.BoxGeometry(.05,height,.05),shelfMat,i.x+i.w-.04,height/2,i.y+i.h/2);
  }else if(i.type==="wardrobe"){
   const doorMat=new THREE.MeshStandardMaterial({color:palette.wood,roughness:.65}),handleMat=new THREE.MeshStandardMaterial({color:palette.metal,metalness:.75,roughness:.28});
   for(let n=1;n<Math.max(2,Math.round(i.w/.6));n++)detail(new THREE.BoxGeometry(.025,height*.92,.025),doorMat,i.x+i.w*n/Math.max(2,Math.round(i.w/.6)),height*.5,i.y+i.h+.012);
