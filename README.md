@@ -31,3 +31,12 @@ This is a concept visualization tool, not CAD/BIM, structural engineering, code-
 - Keyboard shortcuts: Ctrl/Cmd + Z (undo), Ctrl/Cmd + Y (redo), Ctrl/Cmd + S (save locally), Delete/Backspace (delete selected item), Escape (clear selection/drawing state).
 - 3D render requests use a generation token to avoid stale asynchronous renders replacing a newer scene.
 - Local save errors are handled with a visible status message.
+
+
+## Publish with GitHub Pages
+1. Open **Settings → Pages** in this repository.
+2. Under **Build and deployment**, select **GitHub Actions** as the source.
+3. The `.github/workflows/pages.yml` workflow deploys the repository root on pushes to `main`.
+4. Expected site URL: https://aiagentabdullah.github.io/archivision-tools/
+
+The Pages deployment has not yet been confirmed from this session. After enabling the GitHub Actions source, check the **Actions** tab for the Pages deployment run.
