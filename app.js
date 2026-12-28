@@ -70,7 +70,7 @@ function scheduleTable(headers,rows){
  return '<div class="table-scroll"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function parseRoomRows(text){
- const rows=[],re=/(غرفة\\s*نوم\\s*\\d+|صالة\\s*ومدخل|صالة|ممر|مطبخ|حمام\\s*\\d+|مجلس|غرفة\\s*معيشة)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)\\s*[×xX*]\\s*(\\d+(?:\\.\\d+)?)(?:\\s*\\(\\s*(\\d+(?:\\.\\d+)?)\\s*m?²?\\s*\\))?/gi;
+ const rows=[],re=/(غرفة\s*نوم\s*\d+|صالة\s*ومدخل|صالة|ممر|مطبخ|حمام\s*\d+|مجلس|غرفة\s*معيشة)\s*[:：]?\s*(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)(?:\s*\(\s*(\d+(?:\.\d+)?)\s*m?²?\s*\))?/gi;
  let m;while((m=re.exec(String(text||"")))!==null){const w=Number(m[2]),d=Number(m[3]);if(w>0&&d>0&&w<=40&&d<=40){const area=m[4]?Number(m[4]):w*d;rows.push({name:m[1].trim(),w,d,area})}}
  return rows;
 }
